@@ -635,7 +635,7 @@ export const uiTranslations: Record<string, Translation> = {
     kz: "Таңдалған қала үшін болжам деректері уақытша қолжетімсіз.",
     en: "Forecast data for the selected city is temporarily unavailable.",
   },
-
+};
 export function translateUi(text: string, language: Language) {
   if (language === "ru") return text;
   return uiTranslations[text]?.[language] ?? text;
