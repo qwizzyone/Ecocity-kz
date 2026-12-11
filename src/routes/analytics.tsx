@@ -24,7 +24,8 @@ export const Route = createFileRoute("/analytics")({
 function Analytics() {
   const { language, t } = usePreferences();
   const { cities } = getLocalizedContent(language);
-  const [selected, setSelected] = useState(["almaty", "astana", "shymkent", "karaganda", "ust-kamenogorsk", "atyrau"]);
+    const [selected, setSelected] = useState(() => rawCities.map((c) => c.slug));
+
   const [search, setSearch] = useState("");
   const [period, setPeriod] = useState<"now" | "3d" | "5d">("now");
   const [metric, setMetric] = useState<"aqi" | "pm" | "pm10" | "no2" | "so2">("aqi");
