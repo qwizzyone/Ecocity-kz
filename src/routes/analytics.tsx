@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { BarChart3, Download, Search } from "lucide-react";
+import { BarChart3, Download, Search, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAirQuality } from "@/hooks/use-air-quality";
 import { LiveMeta } from "@/components/eco/live-air";
@@ -89,6 +89,7 @@ function Analytics() {
           value: point[metric],
         }))
       : [];
+
   function toggle(slug: string) {
     setSelected((prev) => (prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug]));
   }
@@ -118,7 +119,6 @@ function Analytics() {
     link.click();
     URL.revokeObjectURL(url);
   }
-
   return (
     <main className="page-container inner-page fade-in">
       <PageHeading
@@ -132,10 +132,10 @@ function Analytics() {
         </span>
       </PageHeading>
       <LiveMeta snapshot={snapshot} onRefresh={() => void air.refetch()} refreshing={air.isFetching} />
-      <div className="analytics-layout">
+      <div className="workspace">
         <aside className="control-panel">
           <h2>{t("Города для сравнения")}</h2>
-          <div className="search-field compact">
+          <div className="search-field compact-search">
             <Search />
             <input
               aria-label={t("Найти город для сравнения")}
@@ -144,7 +144,7 @@ function Analytics() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="chip-actions">
+          <div className="selection-actions">
             <Button variant="link" size="sm" onClick={() => setSelected(cities.map((c) => c.slug))}>
               {t("Выбрать все")}
             </Button>
@@ -152,122 +152,129 @@ function Analytics() {
               {t("Снять выбор")}
             </Button>
           </div>
-          <div className="city-checklist">
+          <div className="city-checkboxes">
             {visibleCities.map((c) => (
-              <label key={c.slug}>
+              <label key={c.slug} className="checkbox-row">
                 <input type="checkbox" checked={selected.includes(c.slug)} onChange={() => toggle(c.slug)} />
                 <span>{c.name}</span>
               </label>
             ))}
           </div>
         </aside>
-        <section className="analytics-workspace">
-          <div className="toolbar-row">
-            <div className="segmented">
-              {[
-                ["now", t("Сейчас")],
-                ["3d", t("Прогноз на 3 дня")],
-                ["5d", t("Прогноз на 5 дней")],
-              ].map(([id, label]) => (
-                <Button
-                  key={id}
-                  variant="ghost"
-                  aria-pressed={period === id}
-                  onClick={() => {
-                    const next = id as "now" | "3d" | "5d";
-                    setPeriod(next);
-                    if (next !== "now" && metric !== "aqi" && metric !== "pm") setMetric("aqi");
-                  }}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-            <select
-              aria-label={t("Загрязняющее вещество")}
-              className="eco-select"
-              value={metric}
-              onChange={(e) => setMetric(e.target.value as typeof metric)}
-            >
-              <option value="aqi">{t("AQI — индекс")}</option>
-              <option value="pm">PM2.5</option>
-              <option value="pm10" disabled={period !== "now"}>
-                PM10
-              </option>
-              <option value="no2" disabled={period !== "now"}>
-                NO₂
-              </option>
-              <option value="so2" disabled={period !== "now"}>
-                SO₂
-              </option>
-            </select>
-            <div className="segmented">
-              <Button variant="ghost" aria-pressed={view === "bar"} onClick={() => setView("bar")}>
-                {t("Сравнение")}
-              </Button>
-              <Button
-                variant="ghost"
-                aria-pressed={view === "line"}
-                disabled={period === "now"}
-                onClick={() => setView("line")}
-              >
-                {t("Динамика")}
-              </Button>
-            </div>
-            <Button variant="outline" onClick={exportCsv} disabled={!chosen.length}>
-              <Download size={15} />
-              {t("Скачать CSV")}
-            </Button>
-          </div>
-          <div className="analytics-stats">
-            <div>
-              <span>{t("Выбрано городов")}</span>
-              <strong>{chosen.length}</strong>
-            </div>
-            <div>
-              <span>{t("Период")}</span>
-              <strong>{period === "now" ? t("Сейчас") : period === "3d" ? `3 ${t("дней")}` : `5 ${t("дней")}`}</strong>
-            </div>
-            <div>
-              <span>{t("Среднее значение")}</span>
-              <strong>{average}</strong>
-            </div>
-            <div>
-              <span>{t("Показатель")}</span>
-              <strong>{metricLabel}</strong>
-            </div>
-          </div>
-          {view === "bar" || period === "now" ? (
-            <CityBars rows={chartRows} metric={metric} />
-          ) : (
-            <div className="trend-panel">
-              <div className="trend-head">
-                <label>
-                  <span>{t("Город на графике динамики")}</span>
-                  <select className="eco-select" value={trendSlug} onChange={(e) => setTrendSlug(e.target.value)}>
-                    {cities.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <span>
-                  {trendCity.name} · {period === "3d" ? t("Прогноз на 3 дня") : t("Прогноз на 5 дней")}
-                </span>
+        <section className="analytics-results">
+          <div className="graph-panel">
+            <div className="graph-heading">
+              <div className="period-buttons">
+                {[
+                  ["now", t("Сейчас")],
+                  ["3d", t("Прогноз на 3 дня")],
+                  ["5d", t("Прогноз на 5 дней")],
+                ].map(([id, label]) => (
+                  <Button
+                    key={id}
+                    variant={period === id ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => {
+                      const next = id as "now" | "3d" | "5d";
+                      setPeriod(next);
+                      if (next !== "now" && metric !== "aqi" && metric !== "pm") setMetric("aqi");
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
               </div>
-              <TrendLine series={trendSeries} unit={metric === "aqi" ? "AQI" : t("мкг/м³")} metric={metric} />
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                <select
+                  aria-label={t("Загрязняющее вещество")}
+                  className="eco-select"
+                  style={{ width: "auto", minWidth: "155px" }}
+                  value={metric}
+                  onChange={(e) => setMetric(e.target.value as typeof metric)}
+                >
+                  <option value="aqi">{t("AQI — индекс")}</option>
+                  <option value="pm">PM2.5</option>
+                  <option value="pm10" disabled={period !== "now"}>
+                    PM10
+                  </option>
+                  <option value="no2" disabled={period !== "now"}>
+                    NO₂
+                  </option>
+                  <option value="so2" disabled={period !== "now"}>
+                    SO₂
+                  </option>
+                </select>
+                <div className="segmented">
+                  <Button variant="ghost" aria-pressed={view === "bar"} onClick={() => setView("bar")}>
+                    {t("Сравнение")}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    aria-pressed={view === "line"}
+                    disabled={period === "now"}
+                    onClick={() => setView("line")}
+                  >
+                    {t("Динамика")}
+                  </Button>
+                </div>
+                <Button variant="outline" size="sm" onClick={exportCsv} disabled={!chosen.length}>
+                  <Download size={15} />
+                  {t("Скачать CSV")}
+                </Button>
+              </div>
             </div>
-          )}
-          <div className="analytics-note">
-            <strong>{t("Краткий вывод")}</strong>
-            <p>
-              {chartRows.length
-                ? `${t("Наибольшее значение")} (${chartRows[0].name}: ${chartRows[0].value}) ${t("отмечается выше среднего уровня выбранной группы")} (${average}). ${t("Показатель")}: ${metricLabel}.`
-                : t("Выберите хотя бы один город с доступными данными Open-Meteo / CAMS.")}
-            </p>
+
+            <div className="analytics-stats">
+              <div>
+                <span>{t("Выбрано городов")}</span>
+                <strong>{chosen.length}</strong>
+              </div>
+              <div>
+                <span>{t("Период")}</span>
+                <strong>{period === "now" ? t("Сейчас") : period === "3d" ? `3 ${t("дней")}` : `5 ${t("дней")}`}</strong>
+              </div>
+              <div>
+                <span>{t("Среднее значение")}</span>
+                <strong>
+                  {average} <small>{metric === "aqi" ? "AQI" : t("мкг/м³")}</small>
+                </strong>
+              </div>
+            </div>
+
+            {view === "bar" || period === "now" ? (
+              <CityBars rows={chartRows} metric={metric} />
+            ) : (
+              <div>
+                <div className="trend-city-select">
+                  <label>
+                    <span className="field-label">{t("Город на графике динамики")}</span>
+                    <select className="eco-select" value={trendSlug} onChange={(e) => setTrendSlug(e.target.value)}>
+                      {cities.map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <TrendLine series={trendSeries} unit={metric === "aqi" ? "AQI" : t("мкг/м³")} metric={metric} />
+              </div>
+            )}
+
+            <div className="analysis-summary">
+              <h3>
+                <TrendingUp size={15} style={{ display: "inline", marginRight: "6px", verticalAlign: "-2px" }} />
+                {t("Краткий вывод")}
+              </h3>
+              <p>
+                {chartRows.length
+                  ? `${t("Наибольшее значение")} (${chartRows[0].name}: ${chartRows[0].value}) ${t("отмечается выше среднего уровня выбранной группы")} (${average}). ${t("Показатель")}: ${metricLabel}.`
+                  : t("Выберите хотя бы один город с доступными данными Open-Meteo / CAMS.")}
+              </p>
+            </div>
           </div>
-          <div className="table-wrap">
+
+          <div className="table-wrap" style={{ marginTop: "24px" }}>
             <table className="eco-table">
               <thead>
                 <tr>
