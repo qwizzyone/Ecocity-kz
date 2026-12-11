@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BarChart3, Download, Search, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAirQuality } from "@/hooks/use-air-quality";
+import { chartSeries, periodAverage } from "@/lib/air-quality";
 import { LiveMeta } from "@/components/eco/live-air";
 import { PageHeading } from "@/components/eco/shared";
 import { CityBars, TrendLine } from "@/components/eco/chart";
@@ -55,11 +56,8 @@ function Analytics() {
     const live = liveFor(slug);
     if (!live) return null;
     if (period === "now") return live.current[metric];
-    if (metric !== "aqi" && metric !== "pm") return null;
-    const points = live.forecast[period];
-    if (!points.length) return null;
-    const avg = points.reduce((sum, point) => sum + point[metric], 0) / points.length;
-    return Number(avg.toFixed(1));
+    const days = period === "3d" ? 3 : 5;
+    return periodAverage(live, days)[metric];
   }
 
   const visibleCities = cities.filter(
@@ -82,12 +80,15 @@ function Analytics() {
   const trendCity = cities.find((c) => c.slug === trendSlug) ?? cities[0];
   const trendRawName = rawNameFor(trendCity.slug);
   const trendLive = snapshot?.cities.find((c) => c.name === trendRawName);
+  const trendDays = period === "5d" ? 5 : 3;
   const trendSeries =
-    period !== "now" && (metric === "aqi" || metric === "pm")
-      ? (trendLive?.forecast[period] ?? []).map((point) => ({
-          label: point.label,
-          value: point[metric],
-        }))
+    period !== "now"
+      ? chartSeries(trendLive, trendDays)
+          .map((point) => ({
+            label: point.day,
+            value: point[metric],
+          }))
+          .filter((p): p is { label: string; value: number } => typeof p.value === "number")
       : [];
 
   function toggle(slug: string) {
@@ -174,11 +175,7 @@ function Analytics() {
                     key={id}
                     variant={period === id ? "default" : "outline"}
                     size="sm"
-                    onClick={() => {
-                      const next = id as "now" | "3d" | "5d";
-                      setPeriod(next);
-                      if (next !== "now" && metric !== "aqi" && metric !== "pm") setMetric("aqi");
-                    }}
+                    onClick={() => setPeriod(id as "now" | "3d" | "5d")}
                   >
                     {label}
                   </Button>
@@ -194,15 +191,9 @@ function Analytics() {
                 >
                   <option value="aqi">{t("AQI — индекс")}</option>
                   <option value="pm">PM2.5</option>
-                  <option value="pm10" disabled={period !== "now"}>
-                    PM10
-                  </option>
-                  <option value="no2" disabled={period !== "now"}>
-                    NO₂
-                  </option>
-                  <option value="so2" disabled={period !== "now"}>
-                    SO₂
-                  </option>
+                  <option value="pm10">PM10</option>
+                  <option value="no2">NO₂</option>
+                  <option value="so2">SO₂</option>
                 </select>
                 <div className="segmented">
                   <Button variant="ghost" aria-pressed={view === "bar"} onClick={() => setView("bar")}>
