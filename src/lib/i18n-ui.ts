@@ -635,7 +635,7 @@ export const uiTranslations: Record<string, Translation> = {
     kz: "Таңдалған қала үшін болжам деректері уақытша қолжетімсіз.",
     en: "Forecast data for the selected city is temporarily unavailable.",
   },
-};
+
   "Open-Meteo Air Quality API (Copernicus CAMS) · US AQI и концентрации в мкг/м³": {
     kz: "Open-Meteo Air Quality API (Copernicus CAMS) · US AQI және мкг/м³ концентрациясы",
     en: "Open-Meteo Air Quality API (Copernicus CAMS) · US AQI and concentrations in µg/m³",
