@@ -13,8 +13,7 @@ const bodySchema = z.object({
 
 function readAiKey(): string {
   const raw =
-    process.env.GROQ_API_KEY ||
-    process.env.GEMINI_API_KEY ||
+    (typeof process !== "undefined" ? process.env?.GROQ_API_KEY || process.env?.GEMINI_API_KEY : "") ||
     (typeof import.meta !== "undefined"
       ? (import.meta.env as Record<string, string | undefined>)?.GEMINI_API_KEY
       : "") ||
@@ -98,40 +97,52 @@ export const Route = createFileRoute("/api/eco-chat")({
 
               if (apiKey.startsWith("gsk_")) {
                 const groqUrl = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/chat/completions";
-                const res = await fetch(groqUrl, {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${apiKey}`,
-                  },
-                  body: JSON.stringify({
-                    model: "openai/gpt-oss-120b",
+                const groqModels = [
+                  "openai/gpt-oss-20b",
+                  "llama-3.1-8b-instant",
+                  "meta-llama/llama-4-scout-17b-16e-instruct",
+                ];
 
-                    response_format: { type: "json_object" },
-                    messages: [
-                      { role: "system", content: sysPrompt },
-                      ...parsed.data.messages.map((m) => ({
-                        role: m.role,
-                        content: m.text,
-                      })),
-                    ],
-                  }),
-                });
+                let lastGroqErr = "";
+                let lastGroqStatus = 500;
 
-                if (!res.ok) {
-                  const errText = await res.text();
-                  controller.enqueue(
-                    encoder.encode(`Ошибка AI (${res.status}): ${errText.slice(0, 180)}`),
-                  );
-                  controller.close();
-                  return;
+                for (const model of groqModels) {
+                  const res = await fetch(groqUrl, {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${apiKey}`,
+                    },
+                    body: JSON.stringify({
+                      model,
+                      response_format: { type: "json_object" },
+                      messages: [
+                        { role: "system", content: sysPrompt },
+                        ...parsed.data.messages.map((m) => ({
+                          role: m.role,
+                          content: m.text,
+                        })),
+                      ],
+                    }),
+                  });
+
+                  if (res.ok) {
+                    const data = (await res.json()) as {
+                      choices?: { message?: { content?: string } }[];
+                    };
+                    const output = data.choices?.[0]?.message?.content ?? "";
+                    controller.enqueue(encoder.encode(parseAiJson(output, lastUserText)));
+                    controller.close();
+                    return;
+                  }
+
+                  lastGroqStatus = res.status;
+                  lastGroqErr = await res.text();
                 }
 
-                const data = (await res.json()) as {
-                  choices?: { message?: { content?: string } }[];
-                };
-                const output = data.choices?.[0]?.message?.content ?? "";
-                controller.enqueue(encoder.encode(parseAiJson(output, lastUserText)));
+                controller.enqueue(
+                  encoder.encode(`Ошибка AI (${lastGroqStatus}): ${lastGroqErr.slice(0, 180)}`),
+                );
                 controller.close();
                 return;
               }
