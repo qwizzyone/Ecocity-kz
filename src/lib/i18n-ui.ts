@@ -522,6 +522,120 @@ export const uiTranslations: Record<string, Translation> = {
   },
 
 };
+  "Актуальные показатели, динамика и таблицы Open-Meteo / CAMS.": {
+    kz: "Open-Meteo / CAMS өзекті көрсеткіштері, динамикасы және кестелері.",
+    en: "Current indicators, trends and tables from Open-Meteo / CAMS.",
+  },
+  "Модельный прогноз на 24 часа, 3 или 5 дней.": {
+    kz: "24 сағат, 3 немесе 5 күнге арналған модельдік болжам.",
+    en: "Model forecast for 24 hours, 3 or 5 days.",
+  },
+  "AI-ответы об экологии городов с учётом актуальных показателей воздуха.": {
+    kz: "Ауаның өзекті көрсеткіштерін ескере отырып, қалалардың экологиясы туралы AI-жауаптар.",
+    en: "AI answers about urban ecology taking current air quality indicators into account.",
+  },
+  "Один путь — от контекста города до вопросов об экологическом будущем. Графики используют Open-Meteo / CAMS, помощник учитывает актуальную обстановку.": {
+    kz: "Бір жол — қала контекстінен экологиялық болашақ туралы сұрақтарға дейін. Графиктер Open-Meteo / CAMS деректерін пайдаланады, көмекші ағымдағы жағдайды ескереді.",
+    en: "One path from city context to questions about the environmental future. Charts use Open-Meteo / CAMS, and the assistant considers current conditions.",
+  },
+  "Сравнение данных": { kz: "Деректерді салыстыру", en: "Data comparison" },
+  "Аналитика и сравнение городов": { kz: "Қалаларды талдау және салыстыру", en: "City analytics and comparison" },
+  "Выберите города и показатель, чтобы увидеть актуальные значения или модельный прогноз и выгрузить таблицу в CSV.": {
+    kz: "Өзекті мәндерді немесе модельдік болжамды көру және кестені CSV форматында жүктеу үшін қалалар мен көрсеткішті таңдаңыз.",
+    en: "Select cities and an indicator to view current values or model forecasts and export the table to CSV.",
+  },
+  "Наибольшее значение": { kz: "Ең жоғары мән", en: "The highest value" },
+  "отмечается выше среднего уровня выбранной группы": {
+    kz: "таңдалған топтың орташа деңгейінен жоғары байқалады",
+    en: "is above the average level of the selected group",
+  },
+  "Выберите хотя бы один город с доступными данными Open-Meteo / CAMS.": {
+    kz: "Open-Meteo / CAMS деректері қолжетімді кемінде бір қаланы таңдаңыз.",
+    en: "Select at least one city with available Open-Meteo / CAMS data.",
+  },
+  "Выберите хотя бы один город с доступными данными.": {
+    kz: "Деректері қолжетімді кемінде бір қаланы таңдаңыз.",
+    en: "Select at least one city with available data.",
+  },
+  "Справочник показателей": { kz: "Көрсеткіштер анықтамалығы", en: "Indicator guide" },
+  "Для корректного сравнения важно понимать, какой показатель и за какой период выбран.": {
+    kz: "Дұрыс салыстыру үшін қандай көрсеткіш және қандай кезең таңдалғанын түсіну маңызды.",
+    en: "For an accurate comparison, it is important to understand which indicator and period are selected.",
+  },
+  "Атмосферное моделирование": { kz: "Атмосфералық модельдеу", en: "Atmospheric modelling" },
+  "AI-прогноз качества воздуха": { kz: "Ауа сапасының AI-болжамы", en: "AI air quality forecast" },
+  "Модельный прогноз Open-Meteo / CAMS для восьми городов Казахстана с указанием источника, горизонта и ограничений.": {
+    kz: "Дереккөзі, көкжиегі және шектеулері көрсетілген Қазақстанның сегіз қаласына арналған Open-Meteo / CAMS модельдік болжамы.",
+    en: "Open-Meteo / CAMS model forecast for eight cities in Kazakhstan with source, horizon and limitations.",
+  },
+  "Город для прогноза": { kz: "Болжамға арналған қала", en: "City for forecast" },
+  "прогноз на": { kz: "болжам:", en: "forecast for" },
+  "Интерпретация прогноза": { kz: "Болжамды түсіндіру", en: "Forecast interpretation" },
+  "Расчёт Open-Meteo / CAMS для города": {
+    kz: "Қала үшін Open-Meteo / CAMS есебі:",
+    en: "Open-Meteo / CAMS calculation for",
+  },
+  "существенных колебаний по модели не ожидается.": {
+    kz: "модель бойынша айтарлықтай ауытқулар күтілмейді.",
+    en: "no significant fluctuations are expected according to the model.",
+  },
+  "модель показывает рост на": { kz: "модель өсімді көрсетеді:", en: "the model shows an increase of" },
+  "модель показывает снижение на": { kz: "модель төмендеуді көрсетеді:", en: "the model shows a decrease of" },
+  "Модельный ряд временно недоступен.": {
+    kz: "Модельдік қатар уақытша қолжетімсіз.",
+    en: "Model series is temporarily unavailable.",
+  },
+  "Категория": { kz: "Санат", en: "Category" },
+  "Ограничения прогноза и важные уточнения": {
+    kz: "Болжам шектеулері және маңызды нақтылаулар",
+    en: "Forecast limitations and important clarifications",
+  },
+  "Модели помогают планировать день, но не заменяют официальные предупреждения служб.": {
+    kz: "Модельдер күнді жоспарлауға көмектеседі, бірақ қызметтердің ресми ескертулерін алмастырмайды.",
+    en: "Models help plan your day, but do not replace official service warnings.",
+  },
+  "Почему расчёт может отличаться от фактических наблюдений": {
+    kz: "Есептеу нақты бақылаулардан неге өзгеше болуы мүмкін",
+    en: "Why calculations may differ from actual observations",
+  },
+  "Погода, резкая смена ветра, локальные выбросы, плотность движения и работа станций влияют на показатели. Сверяйте расчёт с официальными сводками и самочувствием.": {
+    kz: "Ауа райы, желдің күрт өзгеруі, жергілікті шығарындылар, қозғалыс тығыздығы және станциялардың жұмысы көрсеткіштерге әсер етеді. Есептеуді ресми мәліметтермен және өзіңізді сезінуіңізбен салыстырыңыз.",
+    en: "Weather, sudden wind shifts, local emissions, traffic density and station operation affect indicators. Cross-check calculations with official reports and how you feel.",
+  },
+  "Открыть аналитику и сравнение": {
+    kz: "Аналитика мен салыстыруды ашу",
+    en: "Open analytics and comparison",
+  },
+  "Спросить EcoAssistant": { kz: "EcoAssistant-тан сұрау", en: "Ask EcoAssistant" },
+  "Методология и источники": { kz: "Әдістеме және дереккөздер", en: "Methodology and sources" },
+  "Как формируется прогноз": { kz: "Болжам қалай қалыптасады", en: "How the forecast is formed" },
+  "Прогноз строится на открытых модельных данных Open-Meteo / CAMS (Copernicus Atmosphere Monitoring Service).": {
+    kz: "Болжам ашық Open-Meteo / CAMS (Copernicus Atmosphere Monitoring Service) модельдік деректері негізінде жасалады.",
+    en: "The forecast is built on open model data from Open-Meteo / CAMS (Copernicus Atmosphere Monitoring Service).",
+  },
+  "Атмосферная модель": { kz: "Атмосфералық модель", en: "Atmospheric model" },
+  "Глобальные и региональные поля концентраций рассчитываются с учётом метеоусловий, переноса воздушных масс и химии атмосферы.": {
+    kz: "Жаһандық және өңірлік концентрация өрістері метеожағдайларды, ауа массаларының тасымалын және атмосфера химиясын ескере отырып есептеледі.",
+    en: "Global and regional concentration fields are calculated accounting for weather conditions, air mass transport and atmospheric chemistry.",
+  },
+  "Горизонт расчёта": { kz: "Есептеу көкжиегі", en: "Calculation horizon" },
+  "Доступны почасовая динамика на 24 часа и усреднённые суточные оценки на 3 и 5 дней вперёд.": {
+    kz: "24 сағатқа арналған сағаттық динамика және алдағы 3 және 5 күнге арналған орташа тәуліктік бағалаулар қолжетімді.",
+    en: "Hourly dynamics for 24 hours and daily average estimates for 3 and 5 days ahead are available.",
+  },
+  "Ограничения": { kz: "Шектеулер", en: "Limitations" },
+  "Модельные значения носят справочный характер и могут отличаться от замеров локальных наземных постов в конкретном районе города.": {
+    kz: "Модельдік мәндер анықтамалық сипатта болады және қаланың нақты ауданындағы жергілікті бекеттердің өлшемдерінен өзгеше болуы мүмкін.",
+    en: "Model values are for reference only and may differ from local ground station measurements in a specific city district.",
+  },
+  "График прогноза качества воздуха": {
+    kz: "Ауа сапасы болжамының графигі",
+    en: "Air quality forecast chart",
+  },
+  "Данные прогноза для выбранного города временно недоступны.": {
+    kz: "Таңдалған қала үшін болжам деректері уақытша қолжетімсіз.",
+    en: "Forecast data for the selected city is temporarily unavailable.",
+  },
 
 export function translateUi(text: string, language: Language) {
   if (language === "ru") return text;
