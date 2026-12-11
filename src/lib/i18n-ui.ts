@@ -706,6 +706,7 @@ export const uiTranslations: Record<string, Translation> = {
     kz: "Тек Қазақстан қалаларының экологиясы туралы сұрақтарға жауап береді және дәрігерді алмастырмайды.",
     en: "Answers only questions about the ecology of cities in Kazakhstan and does not replace a doctor.",
   },
+  "Понятные ответы": { kz: "Түсінікті жауаптар", en: "Clear answers" },
 
 };
 export function translateUi(text: string, language: Language) {
