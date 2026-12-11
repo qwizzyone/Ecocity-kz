@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Sparkles, ArrowUpRight, AlertTriangle, CloudSun, Wind } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAirQuality } from "@/hooks/use-air-quality";
+import { chartSeries } from "@/lib/air-quality";
 import { LiveMeta } from "@/components/eco/live-air";
 import { PageHeading } from "@/components/eco/shared";
 import { ForecastChart } from "@/components/eco/chart";
@@ -37,10 +38,13 @@ function Forecast() {
   const rawCityName = rawCities.find((c) => c.slug === active.slug)?.name ?? active.name;
   const live = snapshot?.cities.find((c) => c.name === rawCityName);
 
-  const series = (live?.forecast[shown.period] ?? []).map((point) => ({
-    label: point.label,
-    value: metric === "aqi" ? point.aqi : point.pm,
-  }));
+  const daysCount = shown.period === "24h" ? 1 : shown.period === "3d" ? 3 : 5;
+  const series = chartSeries(live, daysCount)
+    .map((point) => ({
+      label: point.day,
+      value: metric === "aqi" ? point.aqi : point.pm,
+    }))
+    .filter((p): p is { label: string; value: number } => typeof p.value === "number");
 
   const currentVal = live ? (metric === "aqi" ? live.current.aqi : live.current.pm) : null;
   const endVal = series.at(-1)?.value ?? null;
