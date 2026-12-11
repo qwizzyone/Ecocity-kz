@@ -4,7 +4,7 @@ import { fetchAirSnapshot, summarizeForPrompt } from "@/lib/air-quality";
 import { ecoSystemPrompt, enforceEcoReply } from "@/lib/eco-agent";
 
 const bodySchema = z.object({
-  city: z.string().max(60).regex(/^[А-Яа-яЁёA-Za-z -]+$/).optional(),
+  city: z.string().max(60).regex(/^[А-Яа-яЁёӘәІіҢңҒғҮүҰұҚқӨөҺһA-Za-z -]+$/).optional(),
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().min(1).max(4000) }))
     .min(1)
@@ -19,6 +19,24 @@ function readGeminiKey(): string {
       : "") ||
     "";
   return raw.trim().replace(/^["']|["']$/g, "");
+}
+
+function parseGeminiJson(rawText: string, userText: string): string {
+  const cleaned = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  try {
+    const obj = JSON.parse(cleaned) as { inScope?: boolean; answer?: string };
+    if (typeof obj.answer === "string") {
+      return enforceEcoReply({ inScope: Boolean(obj.inScope), answer: obj.answer }, userText);
+    }
+  } catch {
+    // Plain text fallback
+  }
+  return cleaned || enforceEcoReply({ inScope: false, answer: "" }, userText);
 }
 
 export const Route = createFileRoute("/api/eco-chat")({
@@ -48,6 +66,9 @@ export const Route = createFileRoute("/api/eco-chat")({
         if (!parsed.success) {
           return new Response("Bad request", { status: 400 });
         }
+
+        const lastUserText =
+          [...parsed.data.messages].reverse().find((m) => m.role === "user")?.text ?? "";
 
         let context = "Актуальные данные Open-Meteo временно недоступны.";
         try {
@@ -82,43 +103,48 @@ export const Route = createFileRoute("/api/eco-chat")({
                 })),
                 generationConfig: {
                   responseMimeType: "application/json",
-                  responseSchema: {
-                    type: "OBJECT",
-                    properties: {
-                      inScope: { type: "BOOLEAN" },
-                      answer: { type: "STRING" },
-                    },
-                    required: ["inScope", "answer"],
-                  },
                 },
               });
 
+              const vHost = "https://" + "https://googleapis.com";
+              const gHost = "https://" + "https://googleapis.com";
+              const keyParam = "?key=" + encodeURIComponent(apiKey);
+
               const endpoints = apiKey.startsWith("AQ.")
                 ? [
-                    `https://googleapis.com{encodeURIComponent(apiKey)}`,
-                    `https://googleapis.com{encodeURIComponent(apiKey)}`,
-                    `https://googleapis.com{encodeURIComponent(apiKey)}`,
+                    vHost + "/v1/publishers/google/models/gemini-2.5-flash:generateContent" + keyParam,
+                    vHost + "/v1/publishers/google/models/gemini-2.0-flash:generateContent" + keyParam,
+                    gHost + "/v1beta/models/gemini-2.5-flash:generateContent" + keyParam,
                   ]
                 : [
-                    `https://googleapis.com{encodeURIComponent(apiKey)}`,
-                    `https://googleapis.com{encodeURIComponent(apiKey)}`,
+                    gHost + "/v1beta/models/gemini-2.5-flash:generateContent" + keyParam,
+                    gHost + "/v1beta/models/gemini-2.0-flash:generateContent" + keyParam,
                   ];
 
               let geminiRes: Response | null = null;
-              let lastErrText = "";
+              let lastErrDetail = "";
 
               for (const endpoint of endpoints) {
                 const res = await fetch(endpoint, {
                   method: "POST",
-                  headers: { "Content-Type": "application/json" },
+                  headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": apiKey,
+                  },
                   body: payload,
                 });
                 if (res.ok) {
                   geminiRes = res;
                   break;
                 }
-                lastErrText = await res.text();
-                console.error("Gemini API error", res.status, lastErrText);
+                const errText = await res.text();
+                console.error("Gemini API error", res.status, errText);
+                try {
+                  const errJson = JSON.parse(errText) as { error?: { message?: string } };
+                  lastErrDetail = errJson.error?.message || errText.slice(0, 180);
+                } catch {
+                  lastErrDetail = errText.slice(0, 180);
+                }
                 if (res.status === 429) {
                   geminiRes = res;
                   break;
@@ -130,7 +156,7 @@ export const Route = createFileRoute("/api/eco-chat")({
                 const msg =
                   status === 429
                     ? "Превышен бесплатный лимит запросов в минуту. Подождите немного и попробуйте снова."
-                    : `Не удалось получить ответ от Gemini (код ${status}). Проверьте настройки ключа GEMINI_API_KEY.`;
+                    : `Ошибка Gemini (${status}): ${lastErrDetail || "Проверьте ключ GEMINI_API_KEY."}`;
                 controller.enqueue(encoder.encode(msg));
                 controller.close();
                 return;
@@ -142,17 +168,15 @@ export const Route = createFileRoute("/api/eco-chat")({
               const output = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 
               if (!output) {
-                controller.enqueue(encoder.encode(enforceEcoReply({ inScope: false, answer: "" })));
+                controller.enqueue(encoder.encode(enforceEcoReply({ inScope: false, answer: "" }, lastUserText)));
               } else {
-                const reply = z
-                  .object({ inScope: z.boolean(), answer: z.string().min(1) })
-                  .parse(JSON.parse(output));
-                controller.enqueue(encoder.encode(enforceEcoReply(reply)));
+                controller.enqueue(encoder.encode(parseGeminiJson(output, lastUserText)));
               }
             } catch (error) {
               console.error("EcoAssistant Gemini error", error);
+              const detail = error instanceof Error ? error.message : "";
               controller.enqueue(
-                encoder.encode("Не удалось получить ответ. Попробуйте ещё раз чуть позже."),
+                encoder.encode(`Ошибка обработки ответа: ${detail || "попробуйте ещё раз."}`),
               );
             }
             controller.close();
