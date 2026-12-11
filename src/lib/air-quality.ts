@@ -8,6 +8,19 @@ export const liveCities = [
   { name: "Павлодар", lat: 52.287, lon: 76.967 },
   { name: "Атырау", lat: 47.094, lon: 51.924 },
   { name: "Усть-Каменогорск", lat: 49.948, lon: 82.628 },
+  { name: "Кокшетау", lat: 53.283, lon: 69.383 },
+  { name: "Костанай", lat: 53.214, lon: 63.625 },
+  { name: "Кызылорда", lat: 44.848, lon: 65.482 },
+  { name: "Уральск", lat: 51.233, lon: 51.367 },
+  { name: "Петропавловск", lat: 54.875, lon: 69.162 },
+  { name: "Семей", lat: 50.411, lon: 80.227 },
+  { name: "Талдыкорган", lat: 45.015, lon: 78.374 },
+  { name: "Тараз", lat: 42.9, lon: 71.367 },
+  { name: "Темиртау", lat: 50.055, lon: 72.965 },
+  { name: "Туркестан", lat: 43.297, lon: 68.252 },
+  { name: "Жезказган", lat: 47.783, lon: 67.714 },
+  { name: "Балхаш", lat: 46.848, lon: 74.995 },
+  { name: "Экибастуз", lat: 51.724, lon: 75.322 },
 ] as const;
 
 export type LiveMetric = "aqi" | "pm" | "pm10" | "co" | "no2" | "so2";
@@ -82,7 +95,7 @@ export function parseLocation(name: string, raw: RawLocation): CityAir {
     time: typeof cur["time"] === "string" ? cur["time"] : "",
     current: values((f) => (typeof cur[f] === "number" ? (cur[f] as number) : null)),
     hourly: hours,
-    daily: averageDaily(hours.filter(h => h.time >= (typeof cur["time"] === "string" ? cur["time"] : ""))),
+    daily: averageDaily(hours.filter((h) => h.time >= (typeof cur["time"] === "string" ? cur["time"] : ""))),
   };
 }
 
@@ -95,11 +108,13 @@ export async function fetchAirSnapshot(): Promise<AirSnapshot> {
     forecast_days: "5",
     timezone: "auto",
   });
-  const res = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${params}`);
+  const res = await fetch(`https://open-meteo.com{params}`);
   if (!res.ok) throw new Error(`Open-Meteo ${res.status}`);
   const json = (await res.json()) as RawLocation | RawLocation[];
   const list = Array.isArray(json) ? json : [json];
-  if (list.length !== liveCities.length || list.some(c => !c.current || !c.hourly)) throw new Error("Incomplete Open-Meteo response");
+  if (list.length !== liveCities.length || list.some((c) => !c.current || !c.hourly)) {
+    throw new Error("Incomplete Open-Meteo response");
+  }
   return {
     cities: liveCities.map((c, i) => parseLocation(c.name, list[i] ?? {})),
     fetchedAt: new Date().toISOString(),
@@ -129,7 +144,7 @@ export function summarizeForPrompt(snapshot: AirSnapshot) {
 }
 
 export function forecastHours(city: CityAir): ForecastHour[] {
-  return city.hourly.filter(h => h.time >= city.time);
+  return city.hourly.filter((h) => h.time >= city.time);
 }
 
 export function periodAverage(city: CityAir, days: number): LiveValues {
@@ -137,9 +152,9 @@ export function periodAverage(city: CityAir, days: number): LiveValues {
   const end = new Date(`${city.time.slice(0, 10)}T00:00:00Z`);
   end.setUTCDate(end.getUTCDate() + days);
   const endDate = end.toISOString().slice(0, 10);
-  const hours = forecastHours(city).filter(h => h.time.slice(0, 10) < endDate);
+  const hours = forecastHours(city).filter((h) => h.time.slice(0, 10) < endDate);
   const avg = (metric: LiveMetric) => {
-    const nums = hours.map(h => h[metric]).filter((n): n is number => n !== null);
+    const nums = hours.map((h) => h[metric]).filter((n): n is number => n !== null);
     return nums.length ? round(nums.reduce((a, b) => a + b, 0) / nums.length) : null;
   };
   return { aqi: avg("aqi"), pm: avg("pm"), pm10: avg("pm10"), co: avg("co"), no2: avg("no2"), so2: avg("so2") };
@@ -149,7 +164,7 @@ export function chartSeries(city: CityAir | undefined, days: number) {
   if (!city) return [];
   const hours = forecastHours(city);
   if (days === 1) {
-    return hours.slice(0, 24).map(h => ({ ...h, day: h.time.slice(5).replace("T", " ") }));
+    return hours.slice(0, 24).map((h) => ({ ...h, day: h.time.slice(5).replace("T", " ") }));
   }
-  return averageDaily(hours).slice(0, days).map(d => ({ ...d, day: d.date.slice(5) }));
+  return averageDaily(hours).slice(0, days).map((d) => ({ ...d, day: d.date.slice(5) }));
 }
