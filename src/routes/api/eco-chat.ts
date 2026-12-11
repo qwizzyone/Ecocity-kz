@@ -11,12 +11,22 @@ const bodySchema = z.object({
     .max(20),
 });
 
+function readGeminiKey(): string {
+  const raw =
+    process.env.GEMINI_API_KEY ||
+    (typeof import.meta !== "undefined"
+      ? (import.meta.env as Record<string, string | undefined>)?.GEMINI_API_KEY
+      : "") ||
+    "";
+  return raw.trim().replace(/^["']|["']$/g, "");
+}
+
 export const Route = createFileRoute("/api/eco-chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         const origin = request.headers.get("origin");
-        if (!origin || origin !== new URL(request.url).origin) {
+        if (origin && origin !== new URL(request.url).origin) {
           return new Response("Forbidden", { status: 403 });
         }
         if (Number(request.headers.get("content-length") ?? 0) > 64_000) {
@@ -46,7 +56,7 @@ export const Route = createFileRoute("/api/eco-chat")({
           console.error("Open-Meteo for assistant failed", error);
         }
 
-        const apiKey = process.env.GEMINI_API_KEY;
+        const apiKey = readGeminiKey();
         const encoder = new TextEncoder();
 
         const body = new ReadableStream<Uint8Array>({
@@ -54,7 +64,7 @@ export const Route = createFileRoute("/api/eco-chat")({
             if (!apiKey) {
               controller.enqueue(
                 encoder.encode(
-                  "Не задан ключ GEMINI_API_KEY. Добавьте бесплатный ключ Google AI Studio в настройки проекта.",
+                  "Не задан ключ GEMINI_API_KEY. Добавьте ключ в Environment variables на Netlify и перезапустите сборку.",
                 ),
               );
               controller.close();
@@ -63,40 +73,58 @@ export const Route = createFileRoute("/api/eco-chat")({
 
             try {
               const host = ["generativelanguage", "googleapis", "com"].join(".");
-              const endpoint = `https://${host}/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-              const geminiRes = await fetch(endpoint, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  systemInstruction: {
-                    parts: [{ text: ecoSystemPrompt(context, parsed.data.city) }],
-                  },
-                  contents: parsed.data.messages.map((m) => ({
-                    role: m.role === "assistant" ? "model" : "user",
-                    parts: [{ text: m.text }],
-                  })),
-                  generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                      type: "OBJECT",
-                      properties: {
-                        inScope: { type: "BOOLEAN" },
-                        answer: { type: "STRING" },
-                      },
-                      required: ["inScope", "answer"],
+              const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+              const payload = JSON.stringify({
+                systemInstruction: {
+                  parts: [{ text: ecoSystemPrompt(context, parsed.data.city) }],
+                },
+                contents: parsed.data.messages.map((m) => ({
+                  role: m.role === "assistant" ? "model" : "user",
+                  parts: [{ text: m.text }],
+                })),
+                generationConfig: {
+                  responseMimeType: "application/json",
+                  responseSchema: {
+                    type: "OBJECT",
+                    properties: {
+                      inScope: { type: "BOOLEAN" },
+                      answer: { type: "STRING" },
                     },
+                    required: ["inScope", "answer"],
                   },
-                }),
+                },
               });
 
-              if (!geminiRes.ok) {
-                const errText = await geminiRes.text();
-                console.error("Gemini API error", geminiRes.status, errText);
+              let geminiRes: Response | null = null;
+              let lastErrText = "";
+
+              for (const model of models) {
+                const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const res = await fetch(endpoint, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: payload,
+                });
+                if (res.ok) {
+                  geminiRes = res;
+                  break;
+                }
+                lastErrText = await res.text();
+                console.error(`Gemini API error (${model})`, res.status, lastErrText);
+                if (res.status === 429 || res.status === 401 || res.status === 403) {
+                  geminiRes = res;
+                  break;
+                }
+              }
+
+              if (!geminiRes || !geminiRes.ok) {
+                const status = geminiRes?.status ?? 500;
                 const msg =
-                  geminiRes.status === 429
+                  status === 429
                     ? "Превышен бесплатный лимит запросов в минуту. Подождите немного и попробуйте снова."
-                    : "Не удалось получить ответ от Gemini. Попробуйте ещё раз чуть позже.";
+                    : status === 400 || status === 401 || status === 403
+                      ? `Ключ GEMINI_API_KEY отклонён Google (код ${status}). Проверьте значение ключа в настройках Netlify.`
+                      : `Не удалось получить ответ от Gemini (код ${status}). Попробуйте ещё раз чуть позже.`;
                 controller.enqueue(encoder.encode(msg));
                 controller.close();
                 return;
