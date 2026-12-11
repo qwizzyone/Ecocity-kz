@@ -97,10 +97,10 @@ export const Route = createFileRoute("/api/eco-chat")({
 
               if (apiKey.startsWith("gsk_")) {
                 const groqUrl = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/chat/completions";
-                const groqModels = [
-                  "openai/gpt-oss-20b",
+                                const groqModels = [
                   "llama-3.1-8b-instant",
-                  "meta-llama/llama-4-scout-17b-16e-instruct",
+                  "openai/gpt-oss-20b",
+                  "qwen/qwen3-32b",
                 ];
 
                 let lastGroqErr = "";
@@ -115,7 +115,7 @@ export const Route = createFileRoute("/api/eco-chat")({
                     },
                     body: JSON.stringify({
                       model,
-                      response_format: { type: "json_object" },
+
                       messages: [
                         { role: "system", content: sysPrompt },
                         ...parsed.data.messages.map((m) => ({
