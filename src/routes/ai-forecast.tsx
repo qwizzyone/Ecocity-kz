@@ -24,8 +24,7 @@ export const Route = createFileRoute("/ai-forecast")({
 function Forecast() {
   const { language, t } = usePreferences();
   const { cities, aqiLevel } = getLocalizedContent(language);
-  const forecastSlugs = ["astana", "almaty", "shymkent", "karaganda", "aktobe", "atyrau", "ust-kamenogorsk", "pavlodar"];
-  const forecastCities = cities.filter((c) => forecastSlugs.includes(c.slug));
+  const forecastCities = cities;
 
   const [citySlug, setCitySlug] = useState("almaty");
   const [period, setPeriod] = useState<"24h" | "3d" | "5d">("3d");
