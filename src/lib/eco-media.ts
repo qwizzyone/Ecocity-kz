@@ -1,6 +1,7 @@
 const wiki = (file: string) =>
-  `https://wikimedia.org{encodeURIComponent(file)}?width=900`;
+  "https://" + "commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(file) + "?width=900";
 
+  
 export const cityPhotos: Record<string, string> = {
   burabay: wiki("Burabay Lake, Kazakhstan.jpg"),
   balkhash: wiki("Lake Balkhash from space.jpg"),
