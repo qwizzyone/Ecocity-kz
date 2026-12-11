@@ -521,7 +521,6 @@ export const uiTranslations: Record<string, Translation> = {
     en: "Hazardous",
   },
 
-};
   "Актуальные показатели, динамика и таблицы Open-Meteo / CAMS.": {
     kz: "Open-Meteo / CAMS өзекті көрсеткіштері, динамикасы және кестелері.",
     en: "Current indicators, trends and tables from Open-Meteo / CAMS.",
