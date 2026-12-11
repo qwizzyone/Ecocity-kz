@@ -185,3 +185,29 @@ export function ArticlePreview({ id }: { id: string }) {
     </article>
   );
 }
+export function Methodology() {
+  const { t } = usePreferences();
+  return (
+    <section className="content-section">
+      <SectionTitle
+        eyebrow={t("Методология и источники")}
+        title={t("Как формируется прогноз")}
+        text={t("Прогноз строится на открытых модельных данных Open-Meteo / CAMS (Copernicus Atmosphere Monitoring Service).")}
+      />
+      <div className="info-grid three-columns">
+        <article className="info-card">
+          <h3>{t("Атмосферная модель")}</h3>
+          <p>{t("Глобальные и региональные поля концентраций рассчитываются с учётом метеоусловий, переноса воздушных масс и химии атмосферы.")}</p>
+        </article>
+        <article className="info-card">
+          <h3>{t("Горизонт расчёта")}</h3>
+          <p>{t("Доступны почасовая динамика на 24 часа и усреднённые суточные оценки на 3 и 5 дней вперёд.")}</p>
+        </article>
+        <article className="info-card">
+          <h3>{t("Ограничения")}</h3>
+          <p>{t("Модельные значения носят справочный характер и могут отличаться от замеров локальных наземных постов в конкретном районе города.")}</p>
+        </article>
+      </div>
+    </section>
+  );
+}
