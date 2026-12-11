@@ -174,3 +174,17 @@ export function TrendLine({
 }) {
   return <ForecastChart series={series} unit={unit} metric={metric} />;
 }
+export function ComparisonChart({
+  rows,
+  metric = "aqi",
+}: {
+  rows: { slug?: string; name: string; value: number }[];
+  metric?: ChartMetric;
+}) {
+  return (
+    <CityBars
+      rows={rows.map((r, i) => ({ slug: r.slug ?? `${r.name}-${i}`, name: r.name, value: r.value }))}
+      metric={metric}
+    />
+  );
+}
