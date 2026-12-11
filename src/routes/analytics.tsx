@@ -1,338 +1,322 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChartNoAxesCombined, Search, Leaf, Download } from "lucide-react";
+import { BarChart3, Download, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PageHeading } from "@/components/eco/shared";
-import { SectionTitle, Factors, EcoIcon } from "@/components/eco/knowledge";
-import { ComparisonChart, TrendChart } from "@/components/eco/chart";
-import { cities, pageHead } from "@/lib/eco";
 import { useAirQuality } from "@/hooks/use-air-quality";
 import { LiveMeta } from "@/components/eco/live-air";
-import { liveCities, periodAverage, chartSeries } from "@/lib/air-quality";
-import { downloadBlob } from "@/lib/download";
-import { buildAnalyticsCsv } from "@/lib/eco";
-import { type Metric, pollutants } from "@/lib/eco-content";
-import { localizeCity, localizedMetricInfo } from "@/lib/eco-localized";
+import { PageHeading } from "@/components/eco/shared";
+import { CityBars, TrendLine } from "@/components/eco/chart";
+import { SectionTitle, PollutantGuide } from "@/components/eco/knowledge";
+import { pageHead, cities as rawCities } from "@/lib/eco";
+import { getLocalizedContent } from "@/lib/eco-localized";
 import { usePreferences } from "@/components/eco/preferences";
+
 export const Route = createFileRoute("/analytics")({
-head: () =>
-pageHead(
-"Аналитика",
-"Актуальные показатели восьми городов Казахстана и сравнение прогнозов Open-Meteo / CAMS.",
-),
-component: Analytics,
+  head: () =>
+    pageHead(
+      "Аналитика и сравнение",
+      "Сравнение городов Казахстана по актуальным индексам AQI, PM2.5, PM10, NO2 и SO2 из Open-Meteo / CAMS.",
+    ),
+  component: Analytics,
 });
+
 function Analytics() {
-const { language, t } = usePreferences();
-const [selected, setSelected] = useState<string[]>(["Алматы", "Астана", "Шымкент"]);
-const [metric, setMetric] = useState("aqi");
-const [view, setView] = useState<"comparison" | "trend">("comparison");
-const [period, setPeriod] = useState(3);
-const [query, setQuery] = useState("");
-const [trendCity, setTrendCity] = useState("Алматы");
-const getCityName = (rawName: string) => {
-const profile = cities.find((c) => c.name === rawName);
-return profile ? localizeCity(profile, language).name : t(rawName);
-};
-const getCityRegion = (rawName: string) => {
-const profile = cities.find((c) => c.name === rawName);
-return profile ? localizeCity(profile, language).region : t("Казахстан");
-};
-const air = useAirQuality();
-const snapshot = air.data?.data ?? null;
-const available = snapshot?.cities ?? [];
-const filtered = available
-.filter((c) => selected.includes(c.name))
-.map((c) => ({ rawName: c.name, name: getCityName(c.name), ...periodAverage(c, period) }));
-const info = localizedMetricInfo(metric, language);
-const currentTrend = selected.includes(trendCity) ? trendCity : selected[0];
-const currentTrendLabel = currentTrend ? getCityName(currentTrend) : t("Город не выбран");
-const values = filtered.map((c) => c[metric]).filter((v): v is number => v !== null);
-const avg = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
-return (
-
-<PageHeading
-eyebrow={t("От данных к пониманию")}
-title={t("Аналитика")}
-description={t("Сравнивайте города по одинаковым показателям, меняйте период и исследуйте динамику. Полезные пояснения помогут не делать поспешных выводов.")}
->
-
-
-Open-Meteo / CAMS
-
-
-<LiveMeta snapshot={snapshot} onRefresh={() => void air.refetch()} refreshing={air.isFetching} />
-{air.data?.error && (
-{t(air.data.error)}. {t("Попробуйте обновить данные.")}
-)}
-
-
-{t("Города для сравнения")}
-
-
-<input
-aria-label={t("Найти город для сравнения")}
-value={query}
-onChange={(e) => setQuery(e.target.value)}
-placeholder={t("Поиск города…")}
-/>
-
-
-{liveCities
-.filter((c) => {
-const q = query.toLowerCase();
-return c.name.toLowerCase().includes(q) || getCityName(c.name).toLowerCase().includes(q);
-})
-.map((c) => (
-))}
-
-
-<Button variant="link" onClick={() => setSelected(liveCities.map((c) => c.name))}>
-{t("Выбрать все")}
-
-<Button variant="link" onClick={() => setSelected([])} disabled={!selected.length}>
-{t("Снять выбор")}
-
-
-{t("Период анализа")}
-<select
-id="analytics-period"
-className="eco-select"
-value={period}
-onChange={(e) => setPeriod(Number(e.target.value))}
->
-{t("Сейчас")}
-{t("Прогноз на 3 дня")}
-{t("Прогноз на 5 дней")}
-
-
-{t("Загрязняющее вещество")}
-<select
-id="analytics-metric"
-className="eco-select"
-value={metric}
-onChange={(e) => setMetric(e.target.value as Metric)}
->
-{t("AQI — индекс")}
-{pollutants.map((p) => (
-
-{p.symbol}
-
-))}
-
-
-
-
-{t("Сравнение без рейтинга")}
-{t("Сравнивайте одинаковые периоды и вещества. CAMS рассчитывает качество воздуха по модели; значения не заменяют наблюдения местных станций.")}
-<Button
-variant="ghost"
-aria-pressed={view === "comparison"}
-onClick={() => setView("comparison")}
->
-{t("Сравнение")}
-
-<Button
-variant="ghost"
-aria-pressed={view === "trend"}
-onClick={() => setView("trend")}
->
-{t("Динамика")}
-
-
-
-<Button
-variant="ghost"
-aria-pressed={metric === "aqi"}
-onClick={() => setMetric("aqi")}
->
-AQI
-
-<Button
-variant="ghost"
-aria-pressed={metric === "pm"}
-onClick={() => setMetric("pm")}
->
-PM2.5
-
-
-
-<Button
-variant="outline"
-disabled={!values.length}
-onClick={() => {
-const csv = buildAnalyticsCsv(
-filtered
-.filter((c) => c[metric] !== null)
-.map((c) => ({
-name: c.name,
-zone: getCityRegion(c.rawName),
-average: c[metric] ?? 0,
-})),
-{
-city: t("Город"),
-region: t("Регион"),
-pollutant: t("Показатель"),
-period: t("Период"),
-average: t("Среднее значение"),
-pollutantName: info.symbol,
-periodName: period === 1 ? t("Сейчас") : t("{days} дней прогноза", { days: period }),
-},
-);
-downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "ecocity-air-quality.csv");
-}}
->
- {t("Скачать CSV")}
-
-
-
-{t("Выбрано городов")}
-{selected.length}
-
-
-{t("Среднее значение")}
-
-{values.length ? Number(avg.toFixed(metric === "co" ? 2 : 0)) : "—"}
- {info.unit}
-
-
-
-{t("Период")}
-
-{period}
- {t("дней")}
-
-
-{view === "comparison"
-? t("Сравнение городов")
-: ${t("Динамика")} · ${currentTrendLabel}}
-{info.symbol} · {info.unit} · {period === 1 ? t("сейчас") : t("{days} дней прогноза", { days: period })}
-Open-Meteo / CAMS
-
-
-{view === "trend" && selected.length > 0 && (
-{t("Город на графике динамики")}
-<select
-id="trend-city"
-className="eco-select"
-value={currentTrend}
-onChange={(e) => setTrendCity(e.target.value)}
->
-{selected.map((n) => (
-
-{getCityName(n)}
-
-))}
-
-
-)}
-{filtered.length ? (
-view === "comparison" ? (
-
- 5 ? "wide-chart" : ""}>
-
-
-
-) : (
-<TrendChart data={chartSeries(available.find((c) => c.name === currentTrend), period)} metric={metric} />
-)
-) : (
-
-
-{t("Города не выбраны")}
-{t("Нет данных для сравнения.")}
-)}
-{period === 1
-? t("Текущая оценка модели CAMS.")
-: t("Средние суточные значения прогноза на {days} дней.", { days: period })}{" "}
-{t("US AQI; концентрации — мкг/м³.")}
-{t("Краткий вывод")}
-{values.length
-? t("В выбранном наборе {symbol} меняется от {min} до {max} {unit}. Значения рассчитаны по данным CAMS.", {
-symbol: info.symbol,
-min: Math.min(...values),
-max: Math.max(...values),
-unit: info.unit,
-})
-: t("Для сравнения, выберите хотя бы один город.")}{" "}
-{t("Для реальных выводов нужны проверенные наблюдения и оценка полноты данных.")}
-<SectionTitle
-eyebrow={t("Одинаковые единицы — корректное сравнение")}
-title={t("Сравнение городов Казахстана")}
-text={t("Текущие значения Open-Meteo / CAMS по всем основным веществам. Индекс AQI не измеряется в единицах концентрации.")}
-/>
-{pollutants.map((p) => (
-))}
-{available
-.filter((c) => selected.includes(c.name))
-.map((c) => (
-{pollutants.map((p) => (
-))}
-))}
-
-{t("Город")}	AQI	{p.symbol}
-{localizedMetricInfo(p.key, language).unit}
-	{t("Источник / дата")}
-{getCityName(c.name)}
-	{c.current.aqi ?? "—"}	{c.current[p.key] ?? "—"}	Open-Meteo / CAMS
-{c.time.replace("T", " ")}
-
-{!selected.length && {t("Города не выбраны")}}
-{t("Таблица содержит текущие значения, график — выбранный период. Все концентрации, включая CO, указаны в мкг/м³.")}
-<SectionTitle
-title={t("Диаграммы основных загрязняющих веществ")}
-text={t("Отдельная шкала для каждого вещества — чтобы не складывать несопоставимые значения.")}
-/>
-
-{pollutants
-.filter((p) => ["pm", "no2", "co"].includes(p.key))
-.map((p) => {
-const pInfo = localizedMetricInfo(p.key, language);
-return (
-{pInfo.symbol}
-{pInfo.title} · {pInfo.unit}
-{selected.length ? (
-<ComparisonChart data={filtered.slice(0, 5)} metric={p.key} />
-) : (
-{t("Нет выбранных городов.")}
-)}
-{period === 1
-? t("Текущая оценка модели CAMS.")
-: t("Средние суточные значения прогноза на {days} дней.", { days: period })}{" "}
-{t("US AQI; концентрации — мкг/м³.")}
-);
-})}
-<SectionTitle
-title={t("Главные экологические наблюдения")}
-text={t("Общие закономерности качества воздуха в городах.")}
-/>
-
-{[
-{
-icon: "weather",
-title: t("Один день — не вся история"),
-text: t("Погода может заметно изменить концентрации. Для выводов о тенденции нужны длительные ряды наблюдений."),
-},
-{
-icon: "wind",
-title: t("Разные вещества — разные источники"),
-text: t("PM2.5 и NO₂ могут вести себя по-разному. Сравнение каждого вещества помогает сформулировать гипотезу."),
-},
-{
-icon: "tree",
-title: t("Среднее не описывает каждый район"),
-text: t("У дороги и в парке условия могут различаться. Важны положение станции и охват сети наблюдения."),
-},
-].map((i) => (
-
-
-
-
-{i.title}
-{i.text}
-))}
-
-
-
-);
+  const { language, t } = usePreferences();
+  const { cities } = getLocalizedContent(language);
+  const [selected, setSelected] = useState(["almaty", "astana", "shymkent", "karaganda", "ust-kamenogorsk", "atyrau"]);
+  const [search, setSearch] = useState("");
+  const [period, setPeriod] = useState<"now" | "3d" | "5d">("now");
+  const [metric, setMetric] = useState<"aqi" | "pm" | "pm10" | "no2" | "so2">("aqi");
+  const [view, setView] = useState<"bar" | "line">("bar");
+  const [trendSlug, setTrendSlug] = useState("almaty");
+
+  const air = useAirQuality();
+  const snapshot = air.data?.data ?? null;
+
+  const metricLabels: Record<typeof metric, string> = {
+    aqi: "AQI",
+    pm: `PM2.5 (${t("мкг/м³")})`,
+    pm10: `PM10 (${t("мкг/м³")})`,
+    no2: `NO₂ (${t("мкг/м³")})`,
+    so2: `SO₂ (${t("мкг/м³")})`,
+  };
+  const metricLabel = metricLabels[metric];
+
+  function rawNameFor(slug: string) {
+    return rawCities.find((c) => c.slug === slug)?.name ?? "";
+  }
+
+  function liveFor(slug: string) {
+    const rawName = rawNameFor(slug);
+    return snapshot?.cities.find((c) => c.name === rawName);
+  }
+
+  function valueFor(slug: string): number | null {
+    const live = liveFor(slug);
+    if (!live) return null;
+    if (period === "now") return live.current[metric];
+    if (metric !== "aqi" && metric !== "pm") return null;
+    const points = live.forecast[period];
+    if (!points.length) return null;
+    const avg = points.reduce((sum, point) => sum + point[metric], 0) / points.length;
+    return Number(avg.toFixed(1));
+  }
+
+  const visibleCities = cities.filter(
+    (c) =>
+      c.name.toLowerCase().includes(search.toLowerCase()) ||
+      c.zone.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  const chosen = cities.filter((c) => selected.includes(c.slug));
+  const chartRows = chosen
+    .map((c) => ({ slug: c.slug, name: c.name, value: valueFor(c.slug) }))
+    .filter((row): row is { slug: string; name: string; value: number } => row.value !== null)
+    .sort((a, b) => b.value - a.value);
+
+  const validValues = chartRows.map((row) => row.value);
+  const average = validValues.length
+    ? (validValues.reduce((sum, n) => sum + n, 0) / validValues.length).toFixed(1)
+    : "—";
+
+  const trendCity = cities.find((c) => c.slug === trendSlug) ?? cities[0];
+  const trendRawName = rawNameFor(trendCity.slug);
+  const trendLive = snapshot?.cities.find((c) => c.name === trendRawName);
+  const trendSeries =
+    period !== "now" && (metric === "aqi" || metric === "pm")
+      ? (trendLive?.forecast[period] ?? []).map((point) => ({
+          label: point.label,
+          value: point[metric],
+        }))
+      : [];
+  function toggle(slug: string) {
+    setSelected((prev) => (prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug]));
+  }
+
+  function exportCsv() {
+    const periodLabel = period === "now" ? t("Сейчас") : period === "3d" ? t("Прогноз на 3 дня") : t("Прогноз на 5 дней");
+    const rows = [
+      [t("Город"), t("Регион"), t("Показатель"), t("Период"), metricLabel, t("Источник / дата")],
+      ...chosen.map((c) => {
+        const live = liveFor(c.slug);
+        const value = valueFor(c.slug);
+        return [
+          c.name,
+          c.zone,
+          metric.toUpperCase(),
+          periodLabel,
+          value ?? t("Нет данных"),
+          live ? `Open-Meteo / CAMS (${live.time})` : t("Нет данных"),
+        ];
+      }),
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.join(";")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ecocity-kz-${metric}-${period}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <main className="page-container inner-page fade-in">
+      <PageHeading
+        eyebrow={t("Сравнение данных")}
+        title={t("Аналитика и сравнение городов")}
+        description={t("Выберите города и показатель, чтобы увидеть актуальные значения или модельный прогноз и выгрузить таблицу в CSV.")}
+      >
+        <span className="stage-label">
+          <BarChart3 size={13} />
+          Open-Meteo / CAMS
+        </span>
+      </PageHeading>
+      <LiveMeta snapshot={snapshot} onRefresh={() => void air.refetch()} refreshing={air.isFetching} />
+      <div className="analytics-layout">
+        <aside className="control-panel">
+          <h2>{t("Города для сравнения")}</h2>
+          <div className="search-field compact">
+            <Search />
+            <input
+              aria-label={t("Найти город для сравнения")}
+              placeholder={t("Поиск города…")}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="chip-actions">
+            <Button variant="link" size="sm" onClick={() => setSelected(cities.map((c) => c.slug))}>
+              {t("Выбрать все")}
+            </Button>
+            <Button variant="link" size="sm" onClick={() => setSelected([])}>
+              {t("Снять выбор")}
+            </Button>
+          </div>
+          <div className="city-checklist">
+            {visibleCities.map((c) => (
+              <label key={c.slug}>
+                <input type="checkbox" checked={selected.includes(c.slug)} onChange={() => toggle(c.slug)} />
+                <span>{c.name}</span>
+              </label>
+            ))}
+          </div>
+        </aside>
+        <section className="analytics-workspace">
+          <div className="toolbar-row">
+            <div className="segmented">
+              {[
+                ["now", t("Сейчас")],
+                ["3d", t("Прогноз на 3 дня")],
+                ["5d", t("Прогноз на 5 дней")],
+              ].map(([id, label]) => (
+                <Button
+                  key={id}
+                  variant="ghost"
+                  aria-pressed={period === id}
+                  onClick={() => {
+                    const next = id as "now" | "3d" | "5d";
+                    setPeriod(next);
+                    if (next !== "now" && metric !== "aqi" && metric !== "pm") setMetric("aqi");
+                  }}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <select
+              aria-label={t("Загрязняющее вещество")}
+              className="eco-select"
+              value={metric}
+              onChange={(e) => setMetric(e.target.value as typeof metric)}
+            >
+              <option value="aqi">{t("AQI — индекс")}</option>
+              <option value="pm">PM2.5</option>
+              <option value="pm10" disabled={period !== "now"}>
+                PM10
+              </option>
+              <option value="no2" disabled={period !== "now"}>
+                NO₂
+              </option>
+              <option value="so2" disabled={period !== "now"}>
+                SO₂
+              </option>
+            </select>
+            <div className="segmented">
+              <Button variant="ghost" aria-pressed={view === "bar"} onClick={() => setView("bar")}>
+                {t("Сравнение")}
+              </Button>
+              <Button
+                variant="ghost"
+                aria-pressed={view === "line"}
+                disabled={period === "now"}
+                onClick={() => setView("line")}
+              >
+                {t("Динамика")}
+              </Button>
+            </div>
+            <Button variant="outline" onClick={exportCsv} disabled={!chosen.length}>
+              <Download size={15} />
+              {t("Скачать CSV")}
+            </Button>
+          </div>
+          <div className="analytics-stats">
+            <div>
+              <span>{t("Выбрано городов")}</span>
+              <strong>{chosen.length}</strong>
+            </div>
+            <div>
+              <span>{t("Период")}</span>
+              <strong>{period === "now" ? t("Сейчас") : period === "3d" ? `3 ${t("дней")}` : `5 ${t("дней")}`}</strong>
+            </div>
+            <div>
+              <span>{t("Среднее значение")}</span>
+              <strong>{average}</strong>
+            </div>
+            <div>
+              <span>{t("Показатель")}</span>
+              <strong>{metricLabel}</strong>
+            </div>
+          </div>
+          {view === "bar" || period === "now" ? (
+            <CityBars rows={chartRows} metric={metric} />
+          ) : (
+            <div className="trend-panel">
+              <div className="trend-head">
+                <label>
+                  <span>{t("Город на графике динамики")}</span>
+                  <select className="eco-select" value={trendSlug} onChange={(e) => setTrendSlug(e.target.value)}>
+                    {cities.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <span>
+                  {trendCity.name} · {period === "3d" ? t("Прогноз на 3 дня") : t("Прогноз на 5 дней")}
+                </span>
+              </div>
+              <TrendLine series={trendSeries} unit={metric === "aqi" ? "AQI" : t("мкг/м³")} metric={metric} />
+            </div>
+          )}
+          <div className="analytics-note">
+            <strong>{t("Краткий вывод")}</strong>
+            <p>
+              {chartRows.length
+                ? `${t("Наибольшее значение")} (${chartRows[0].name}: ${chartRows[0].value}) ${t("отмечается выше среднего уровня выбранной группы")} (${average}). ${t("Показатель")}: ${metricLabel}.`
+                : t("Выберите хотя бы один город с доступными данными Open-Meteo / CAMS.")}
+            </p>
+          </div>
+          <div className="table-wrap">
+            <table className="eco-table">
+              <thead>
+                <tr>
+                  <th>{t("Город")}</th>
+                  <th>{t("Регион")}</th>
+                  <th>{metricLabel}</th>
+                  <th>{t("Период")}</th>
+                  <th>{t("Источник / дата")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {chosen.map((c) => {
+                  const live = liveFor(c.slug);
+                  const value = valueFor(c.slug);
+                  return (
+                    <tr key={c.slug}>
+                      <td>
+                        <strong>{c.name}</strong>
+                      </td>
+                      <td>{c.zone}</td>
+                      <td>{value ?? t("Нет данных")}</td>
+                      <td>
+                        {period === "now"
+                          ? t("сейчас")
+                          : period === "3d"
+                            ? `3 ${t("дней")}`
+                            : `5 ${t("дней")}`}
+                      </td>
+                      <td>{live ? `Open-Meteo / CAMS · ${live.time.replace("T", " ")}` : t("Нет данных")}</td>
+                    </tr>
+                  );
+                })}
+                {!chosen.length && (
+                  <tr>
+                    <td colSpan={5}>{t("Нет данных для сравнения.")}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <section className="content-section">
+        <SectionTitle
+          title={t("Справочник показателей")}
+          text={t("Для корректного сравнения важно понимать, какой показатель и за какой период выбран.")}
+        />
+        <PollutantGuide />
+      </section>
+    </main>
+  );
 }
