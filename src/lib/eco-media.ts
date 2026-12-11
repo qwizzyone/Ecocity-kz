@@ -24,6 +24,6 @@ export const cityPhotos: Record<string, string> = {
   taldykorgan: wiki("Талдыкорган, станция (1).jpg"),
   taraz: wiki("Karakhan Mausoleum.JPG"),
   temirtau: wiki("Temirtau.jpg"),
-  turkistan: wiki("Hodja Ahmed Yasawi Mausoleum.jpg"),
+  turkistan: wiki("Mausoleum of Khoja Ahmed Yasawi.jpg"),
   zhezkazgan: wiki("City of Zhez.JPG"),
 };
