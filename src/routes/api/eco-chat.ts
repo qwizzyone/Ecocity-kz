@@ -72,8 +72,6 @@ export const Route = createFileRoute("/api/eco-chat")({
             }
 
             try {
-              const host = ["generativelanguage", "googleapis", "com"].join(".");
-              const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
               const payload = JSON.stringify({
                 systemInstruction: {
                   parts: [{ text: ecoSystemPrompt(context, parsed.data.city) }],
@@ -95,11 +93,21 @@ export const Route = createFileRoute("/api/eco-chat")({
                 },
               });
 
+              const endpoints = apiKey.startsWith("AQ.")
+                ? [
+                    `https://googleapis.com{encodeURIComponent(apiKey)}`,
+                    `https://googleapis.com{encodeURIComponent(apiKey)}`,
+                    `https://googleapis.com{encodeURIComponent(apiKey)}`,
+                  ]
+                : [
+                    `https://googleapis.com{encodeURIComponent(apiKey)}`,
+                    `https://googleapis.com{encodeURIComponent(apiKey)}`,
+                  ];
+
               let geminiRes: Response | null = null;
               let lastErrText = "";
 
-              for (const model of models) {
-                const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+              for (const endpoint of endpoints) {
                 const res = await fetch(endpoint, {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
@@ -110,8 +118,8 @@ export const Route = createFileRoute("/api/eco-chat")({
                   break;
                 }
                 lastErrText = await res.text();
-                console.error(`Gemini API error (${model})`, res.status, lastErrText);
-                if (res.status === 429 || res.status === 401 || res.status === 403) {
+                console.error("Gemini API error", res.status, lastErrText);
+                if (res.status === 429) {
                   geminiRes = res;
                   break;
                 }
@@ -122,9 +130,7 @@ export const Route = createFileRoute("/api/eco-chat")({
                 const msg =
                   status === 429
                     ? "Превышен бесплатный лимит запросов в минуту. Подождите немного и попробуйте снова."
-                    : status === 400 || status === 401 || status === 403
-                      ? `Ключ GEMINI_API_KEY отклонён Google (код ${status}). Проверьте значение ключа в настройках Netlify.`
-                      : `Не удалось получить ответ от Gemini (код ${status}). Попробуйте ещё раз чуть позже.`;
+                    : `Не удалось получить ответ от Gemini (код ${status}). Проверьте настройки ключа GEMINI_API_KEY.`;
                 controller.enqueue(encoder.encode(msg));
                 controller.close();
                 return;
