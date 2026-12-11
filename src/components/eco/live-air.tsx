@@ -52,7 +52,7 @@ export function LiveAirPanel({ title = "Качество воздуха сейч
           {withChart && (
             <div className="mb-6">
               <h3 className="mb-2 font-semibold">{t("AQI по городам")}</h3>
-              <ComparisonChart metric="aqi" data={snapshot.cities.map((c) => ({ name: t(c.name), ...c.current }))} />
+              <ComparisonChart metric="aqi" rows={snapshot.cities.map((c) => ({ name: t(c.name), ...c.current }))} />
             </div>
           )}
           <div className="live-grid">
