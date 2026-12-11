@@ -23,6 +23,7 @@ function readAiKey(): string {
 
 function parseAiJson(rawText: string, userText: string): string {
   const cleaned = rawText
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "")
@@ -36,8 +37,9 @@ function parseAiJson(rawText: string, userText: string): string {
   } catch {
     // Plain text fallback
   }
-  return cleaned || enforceEcoReply({ inScope: false, answer: "" }, userText);
+  return enforceEcoReply({ inScope: true, answer: cleaned }, userText);
 }
+
 
 export const Route = createFileRoute("/api/eco-chat")({
   server: {
