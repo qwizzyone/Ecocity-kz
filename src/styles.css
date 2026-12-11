@@ -2596,3 +2596,16 @@
   .language-button { width: 22px; }
   .theme-toggle, .header-tools .mobile-menu { width: 26px; }
 }
+/* Color bars and SVG forecast chart */
+.bar-chart { display: flex; flex-direction: column; gap: 12px; margin-block: 8px; }
+.bar-row { display: grid; grid-template-columns: 155px 1fr 72px; align-items: center; gap: 14px; }
+.bar-label { font-size: 13px; font-weight: 600; color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { height: 14px; border-radius: 999px; overflow: hidden; width: 100%; }
+.bar-fill { height: 100%; border-radius: 999px; }
+.bar-value { font-size: 12px; font-weight: 700; text-align: center; }
+.eco-chart { width: 100%; height: auto; display: block; --eco-accent: var(--primary); }
+.chart-grid { stroke: var(--border); stroke-dasharray: 4 4; }
+.chart-line { stroke: var(--eco-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.chart-axis { fill: var(--muted-foreground); font-size: 11px; }
+.chart-value { font-size: 11px; }
+.empty-chart { padding: 32px 16px; text-align: center; color: var(--muted-foreground); border: 1px dashed var(--border); border-radius: 8px; }
