@@ -1,124 +1,176 @@
-import { localizedMetricInfo } from "@/lib/eco-localized";
-import { interpolate, type Language } from "@/lib/i18n";
-import { translateUi } from "@/lib/i18n-ui";
-import type { Metric } from "@/lib/eco-content";
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  LabelList,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  BarChart,
-  Bar,
-} from "recharts";
-import { usePreferences } from "./preferences";
+import { usePreferences } from "@/components/eco/preferences";
 
-function metricLabel(metric: Metric, language: Language) {
-  return localizedMetricInfo(metric, language).symbol;
+export type ChartMetric = "aqi" | "pm" | "pm10" | "no2" | "so2";
+
+function getMetricPalette(value: number, metric: ChartMetric) {
+  let tier: "good" | "moderate" | "bad" = "good";
+
+  if (metric === "aqi") {
+    if (value >= 100) tier = "bad";
+    else if (value >= 50) tier = "moderate";
+  } else if (metric === "pm") {
+    if (value >= 35) tier = "bad";
+    else if (value >= 15) tier = "moderate";
+  } else if (metric === "pm10") {
+    if (value >= 75) tier = "bad";
+    else if (value >= 40) tier = "moderate";
+  } else if (metric === "no2") {
+    if (value >= 60) tier = "bad";
+    else if (value >= 25) tier = "moderate";
+  } else if (metric === "so2") {
+    if (value >= 50) tier = "bad";
+    else if (value >= 20) tier = "moderate";
+  }
+
+  if (tier === "bad") {
+    return {
+      fill: "#ef4444",
+      stroke: "#dc2626",
+      badgeBg: "rgba(239, 68, 68, 0.14)",
+      badgeText: "#b91c1c",
+    };
+  }
+  if (tier === "moderate") {
+    return {
+      fill: "#f59e0b",
+      stroke: "#d97706",
+      badgeBg: "rgba(245, 158, 11, 0.16)",
+      badgeText: "#b45309",
+    };
+  }
+  return {
+    fill: "#10b981",
+    stroke: "#059669",
+    badgeBg: "rgba(16, 185, 129, 0.14)",
+    badgeText: "#047857",
+  };
 }
 
-const RED = "var(--chart-series)";
-const RED_HOVER = "var(--chart-series-hover)";
-
-function ValueLabel(props: { x?: number | string | undefined; y?: number | string | undefined; width?: number | string | undefined; value?: unknown }) {
-  const { x, y, width, value } = props;
-  if (value === null || value === undefined) return null;
-  const cx = Number(x ?? 0) + Number(width ?? 0) / 2;
-  return <text x={cx} y={Number(y ?? 0) - 10} textAnchor="middle" className="chart-value-label">{String(value)}</text>;
-}
-
-function localizedDay(day: string, language: Language) {
-  const match = day.match(/^День (\d+)$/);
-  if (!match?.[1]) return day;
-  return interpolate(translateUi("День {day}", language), { day: match[1] });
-}
-
-export function TrendChart({
-  data,
+export function ForecastChart({
+  series,
+  unit,
   metric = "aqi",
 }: {
-  data: {
-    day: string;
-    aqi: number | null;
-    pm: number | null;
-    pm10?: number | null;
-    no2?: number | null;
-    so2?: number | null;
-    co?: number | null;
-  }[];
-  metric?: Metric;
+  series: { label: string; value: number }[];
+  unit: string;
+  metric?: ChartMetric;
 }) {
-    const { language, t } = usePreferences();
-  const localizedData = data.map((row) => ({ ...row, day: localizedDay(row.day, language) }));
+  const { t } = usePreferences();
+
+  if (!series.length) {
+    return <div className="empty-chart">{t("Данные прогноза для выбранного города временно недоступны.")}</div>;
+  }
+
+  const max = Math.max(...series.map((s) => s.value), 1) * 1.15;
+  const w = 680;
+  const h = 230;
+  const points = series.map((item, i) => {
+    const x = series.length === 1 ? 340 : 48 + (i * (w - 86)) / (series.length - 1);
+    const y = h - 38 - (item.value / max) * (h - 70);
+    return { ...item, x, y };
+  });
+  const line = points.map((p) => `${p.x},${p.y}`).join(" ");
+  const area = `48,${h - 38} ${line} ${points.at(-1)?.x ?? 48},${h - 38}`;
 
   return (
-    <div className="chart-scroll"><div className="chart-frame" style={{ minWidth: `${Math.max(300, data.length * 65)}px` }} role="img" aria-label={t("График экологических показателей")}>
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={localizedData} margin={{ top: 36, right: 30, left: 0, bottom: 0 }}>
-          <CartesianGrid stroke="var(--border)" strokeDasharray="4 4" vertical={false} />
-          <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} dy={12} />
-          <YAxis tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
-          <Tooltip
-            contentStyle={{ background: "var(--card)", borderColor: "var(--border)", borderRadius: 8 }}
-            labelStyle={{ color: "var(--foreground)" }}
-            itemStyle={{ color: "var(--foreground)" }}
-            formatter={(value: number) => [value, metricLabel(metric, language)]}
-          />
-          <Line
-            isAnimationActive={false}
-            type="monotone"
-            dataKey={metric}
-            stroke={RED}
-            strokeWidth={2.5}
-            dot={{ r: 3.5, fill: RED, stroke: RED }}
-            activeDot={{ r: 6, fill: RED_HOVER, stroke: RED_HOVER }}
-          >
-            <LabelList dataKey={metric} content={(p) => <ValueLabel {...p}  />} />
-          </Line>
-        </LineChart>
-      </ResponsiveContainer>
-    </div></div>
+    <svg className="eco-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={t("График прогноза качества воздуха")}>
+      <defs>
+        <linearGradient id="ecoArea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--eco-accent)" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="var(--eco-accent)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {[0, 0.5, 1].map((step) => {
+        const y = h - 38 - step * (h - 70);
+        return (
+          <g key={step}>
+            <line x1="48" y1={y} x2={w - 30} y2={y} className="chart-grid" />
+            <text x="10" y={y + 4} className="chart-axis">
+              {Math.round(max * step)}
+            </text>
+          </g>
+        );
+      })}
+      <polygon points={area} fill="url(#ecoArea)" />
+      <polyline points={line} fill="none" className="chart-line" />
+      {points.map((p, idx) => {
+        const palette = getMetricPalette(p.value, metric);
+        return (
+          <g key={`${p.label}-${idx}`}>
+            <circle cx={p.x} cy={p.y} r="5.5" fill={palette.fill} stroke="#ffffff" strokeWidth="1.5" />
+            <text x={p.x} y={p.y - 11} textAnchor="middle" className="chart-value" style={{ fill: palette.badgeText, fontWeight: 600 }}>
+              {p.value}
+            </text>
+            <text x={p.x} y={h - 14} textAnchor="middle" className="chart-axis">
+              {p.label}
+            </text>
+          </g>
+        );
+      })}
+      <text x={w - 28} y="16" textAnchor="end" className="chart-axis">
+        {unit}
+      </text>
+    </svg>
+  );
+}
+export function CityBars({
+  rows,
+  metric = "aqi",
+}: {
+  rows: { slug: string; name: string; value: number }[];
+  metric?: ChartMetric;
+}) {
+  const { t } = usePreferences();
+
+  if (!rows.length) {
+    return <div className="empty-chart">{t("Выберите хотя бы один город с доступными данными.")}</div>;
+  }
+
+  const max = Math.max(...rows.map((r) => r.value), 1);
+
+  return (
+    <div className="bar-chart" role="list" aria-label={t("Сравнение городов по выбранному показателю")}>
+      {rows.map((row) => {
+        const palette = getMetricPalette(row.value, metric);
+        return (
+          <div className="bar-row" role="listitem" key={row.slug}>
+            <span className="bar-label">{row.name}</span>
+            <div className="bar-track" style={{ backgroundColor: "rgba(148, 163, 184, 0.16)" }}>
+              <div
+                className="bar-fill"
+                style={{
+                  width: `${Math.max((row.value / max) * 100, 3)}%`,
+                  background: palette.fill,
+                  transition: "width 0.35s ease, background-color 0.35s ease",
+                }}
+              />
+            </div>
+            <strong
+              className="bar-value"
+              style={{
+                color: palette.badgeText,
+                backgroundColor: palette.badgeBg,
+                padding: "2px 8px",
+                borderRadius: "6px",
+              }}
+            >
+              {row.value}
+            </strong>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
-export function ComparisonChart({
-  data,
-  metric,
+export function TrendLine({
+  series,
+  unit,
+  metric = "aqi",
 }: {
-  data: {
-    name: string;
-    aqi: number | null;
-    pm: number | null;
-    pm10?: number | null;
-    no2?: number | null;
-    so2?: number | null;
-    co?: number | null;
-  }[];
-  metric: Metric;
+  series: { label: string; value: number }[];
+  unit: string;
+  metric?: ChartMetric;
 }) {
-  const { language, t } = usePreferences();
-  return (
-    <div className="chart-scroll"><div className="chart-frame" style={{ minWidth: `${Math.max(300, data.length * 100)}px` }} role="img" aria-label={t("Сравнение показателей городов")}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 36, right: 25, left: 0, bottom: 0 }}>
-          <CartesianGrid stroke="var(--border)" strokeDasharray="4 4" vertical={false} />
-          <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} dy={10} />
-          <YAxis tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
-          <Tooltip
-            cursor={{ fill: "var(--muted)" }}
-            contentStyle={{ background: "var(--card)", borderColor: "var(--border)", borderRadius: 8 }}
-            labelStyle={{ color: "var(--foreground)" }}
-            itemStyle={{ color: "var(--foreground)" }}
-            formatter={(value: number) => [value, metricLabel(metric, language)]}
-          />
-          <Bar isAnimationActive={false} dataKey={metric} fill={RED} activeBar={{ fill: RED_HOVER }} radius={[5, 5, 0, 0]} maxBarSize={70}>
-            <LabelList dataKey={metric} content={(p) => <ValueLabel {...p}  />} />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div></div>
-  );
+  return <ForecastChart series={series} unit={unit} metric={metric} />;
 }
