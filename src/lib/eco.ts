@@ -1,10 +1,12 @@
-import almaty from "@/assets/almaty.jpg.asset.json";
-import astana from "@/assets/astana.jpg.asset.json";
-import nature from "@/assets/nature.jpg.asset.json";
 import { cityProfiles, type Metric } from "./eco-content";
 import { cityPhotos } from "./eco-media";
 
-export const photos = { almaty: almaty.url, astana: astana.url, nature: nature.url };
+export const photos = {
+  almaty: cityPhotos.almaty,
+  astana: cityPhotos.astana,
+  nature: cityPhotos.burabay,
+};
+
 export const navigation = [
   { to: "/", label: "Главная" },
   { to: "/eco-data", label: "Данные о городах" },
