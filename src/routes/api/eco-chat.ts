@@ -106,19 +106,19 @@ export const Route = createFileRoute("/api/eco-chat")({
                 },
               });
 
-              const vHost = "https://" + "https://googleapis.com";
-              const gHost = "https://" + "https://googleapis.com";
+              const vertexDomain = ["aiplatform", "googleapis", "com"].join(".");
+              const studioDomain = ["generativelanguage", "googleapis", "com"].join(".");
               const keyParam = "?key=" + encodeURIComponent(apiKey);
 
               const endpoints = apiKey.startsWith("AQ.")
                 ? [
-                    vHost + "/v1/publishers/google/models/gemini-2.5-flash:generateContent" + keyParam,
-                    vHost + "/v1/publishers/google/models/gemini-2.0-flash:generateContent" + keyParam,
-                    gHost + "/v1beta/models/gemini-2.5-flash:generateContent" + keyParam,
+                    `https://${vertexDomain}/v1/publishers/google/models/gemini-2.5-flash:generateContent${keyParam}`,
+                    `https://${vertexDomain}/v1/publishers/google/models/gemini-2.0-flash:generateContent${keyParam}`,
+                    `https://${studioDomain}/v1beta/models/gemini-2.5-flash:generateContent${keyParam}`,
                   ]
                 : [
-                    gHost + "/v1beta/models/gemini-2.5-flash:generateContent" + keyParam,
-                    gHost + "/v1beta/models/gemini-2.0-flash:generateContent" + keyParam,
+                    `https://${studioDomain}/v1beta/models/gemini-2.5-flash:generateContent${keyParam}`,
+                    `https://${studioDomain}/v1beta/models/gemini-2.0-flash:generateContent${keyParam}`,
                   ];
 
               let geminiRes: Response | null = null;
