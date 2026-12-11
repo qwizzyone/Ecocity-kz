@@ -108,7 +108,10 @@ export async function fetchAirSnapshot(): Promise<AirSnapshot> {
     forecast_days: "5",
     timezone: "auto",
   });
-  const res = await fetch(`https://open-meteo.com{params}`);
+   const apiUrl =
+    "https://" + ["air-quality-api", "open-meteo", "com"].join(".") + "/v1/air-quality?" + params.toString();
+  const res = await fetch(apiUrl);
+
   if (!res.ok) throw new Error(`Open-Meteo ${res.status}`);
   const json = (await res.json()) as RawLocation | RawLocation[];
   const list = Array.isArray(json) ? json : [json];
