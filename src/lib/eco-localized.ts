@@ -1,3 +1,4 @@
+import { translateUi } from "./i18n-ui";
 import type { Language } from "./i18n";
 import { articleTranslations, categoryTranslations } from "./i18n-articles";
 import { cityTranslations } from "./i18n-cities";
@@ -70,5 +71,21 @@ export function getLocalizedContent(language: Language) {
     publications: publications.map((publication, index) =>
       language === "ru" ? publication : { ...publication, ...publicationTranslations[language][index] },
     ),
+        aqiLevel: (aqi: number) => {
+      const label =
+        aqi <= 50
+          ? translateUi("Хорошо", language)
+          : aqi <= 100
+            ? translateUi("Умеренно", language)
+            : aqi <= 150
+              ? translateUi("Вредно для чувствительных групп", language)
+              : aqi <= 200
+                ? translateUi("Вредно", language)
+                : aqi <= 300
+                  ? translateUi("Очень вредно", language)
+                  : translateUi("Опасно", language);
+      return { label };
+    },
+
   };
 }
