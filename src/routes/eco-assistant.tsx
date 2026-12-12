@@ -46,10 +46,11 @@ function Assistant() {
         title="EcoAssistant"
         description={t("Пространство для вопросов о качестве воздуха, экологии и осознанных привычках.")}
       >
-        <span className="stage-label">
+                <span className="stage-label">
           <Sparkles size={13} />
-          Google Gemini · Open-Meteo
+          EcoAssistant AI · Open-Meteo
         </span>
+
       </PageHeading>
       <LiveSourceStatus />
       <div className="assistant-layout">
