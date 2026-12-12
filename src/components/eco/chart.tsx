@@ -64,6 +64,9 @@ export function ForecastChart({
   const max = Math.max(...series.map((s) => s.value), 1) * 1.15;
   const w = 680;
   const h = 230;
+  const labelStep = series.length > 10 ? Math.ceil(series.length / 6) : 1;
+  const isDense = series.length > 12;
+
   const points = series.map((item, i) => {
     const x = series.length === 1 ? 340 : 48 + (i * (w - 86)) / (series.length - 1);
     const y = h - 38 - (item.value / max) * (h - 70);
@@ -95,15 +98,35 @@ export function ForecastChart({
       <polyline points={line} fill="none" className="chart-line" />
       {points.map((p, idx) => {
         const palette = getMetricPalette(p.value, metric);
+        const showXLabel = idx % labelStep === 0 || idx === points.length - 1;
         return (
           <g key={`${p.label}-${idx}`}>
-            <circle cx={p.x} cy={p.y} r="5.5" fill={palette.fill} stroke="#ffffff" strokeWidth="1.5" />
-            <text x={p.x} y={p.y - 11} textAnchor="middle" className="chart-value" style={{ fill: palette.badgeText, fontWeight: 600 }}>
+            <circle
+              cx={p.x}
+              cy={p.y}
+              r={isDense ? "4.5" : "5.5"}
+              fill={palette.fill}
+              stroke="#ffffff"
+              strokeWidth="1.5"
+            />
+            <text
+              x={p.x}
+              y={p.y - 10}
+              textAnchor="middle"
+              className="chart-value"
+              style={{
+                fill: palette.badgeText,
+                fontWeight: 600,
+                fontSize: isDense ? "10px" : "12px",
+              }}
+            >
               {p.value}
             </text>
-            <text x={p.x} y={h - 14} textAnchor="middle" className="chart-axis">
-              {p.label}
-            </text>
+            {showXLabel && (
+              <text x={p.x} y={h - 14} textAnchor="middle" className="chart-axis">
+                {p.label}
+              </text>
+            )}
           </g>
         );
       })}
@@ -113,6 +136,7 @@ export function ForecastChart({
     </svg>
   );
 }
+
 export function CityBars({
   rows,
   metric = "aqi",
@@ -174,6 +198,7 @@ export function TrendLine({
 }) {
   return <ForecastChart series={series} unit={unit} metric={metric} />;
 }
+
 export function ComparisonChart({
   rows,
   metric = "aqi",
