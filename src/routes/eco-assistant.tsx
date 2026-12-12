@@ -165,7 +165,8 @@ function Assistant() {
             </div>
           </div>
           <p className="assistant-disclaimer">
-            {t("Источник данных о воздухе: Open-Meteo / CAMS. Ответы формирует Google Gemini.")}
+            {t("Источник данных о воздухе: Open-Meteo / CAMS. Ответы формирует EcoAssistant AI.")}
+
           </p>
         </aside>
       </div>
