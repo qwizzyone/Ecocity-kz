@@ -97,13 +97,38 @@ export const Route = createFileRoute("/api/eco-chat")({
             try {
               const sysPrompt = ecoSystemPrompt(context, parsed.data.city);
 
-              if (apiKey.startsWith("gsk_")) {
-                const groqUrl = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1/chat/completions";
-                                const groqModels = [
-                  "llama-3.1-8b-instant",
+                           if (apiKey.startsWith("gsk_")) {
+                const baseGroq = "https://" + ["api", "groq", "com"].join(".") + "/openai/v1";
+                const groqUrl = `${baseGroq}/chat/completions`;
+                const groqModels = [
                   "openai/gpt-oss-20b",
-                  "qwen/qwen3-32b",
+                  "qwen/qwen3.8-27b",
+                  "openai/gpt-oss-120b",
+                  "moonshotai/kimi-k2-instruct-0905",
                 ];
+
+                try {
+                  const listRes = await fetch(`${baseGroq}/models`, {
+                    headers: { Authorization: `Bearer ${apiKey}` },
+                  });
+                  if (listRes.ok) {
+                    const listData = (await listRes.json()) as { data?: { id: string }[] };
+                    for (const item of listData.data ?? []) {
+                      const id = item.id;
+                      if (
+                        id &&
+                        !id.includes("whisper") &&
+                        !id.includes("guard") &&
+                        !id.includes("orpheus") &&
+                        !groqModels.includes(id)
+                      ) {
+                        groqModels.push(id);
+                      }
+                    }
+                  }
+                } catch {
+                  // Use static fallback list
+                }
 
                 let lastGroqErr = "";
                 let lastGroqStatus = 500;
@@ -117,10 +142,10 @@ export const Route = createFileRoute("/api/eco-chat")({
                     },
                     body: JSON.stringify({
                       model,
-
+                      max_tokens: 550,
                       messages: [
                         { role: "system", content: sysPrompt },
-                        ...parsed.data.messages.map((m) => ({
+                        ...parsed.data.messages.slice(-6).map((m) => ({
                           role: m.role,
                           content: m.text,
                         })),
