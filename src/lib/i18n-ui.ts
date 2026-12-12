@@ -711,6 +711,9 @@ export const uiTranslations: Record<string, Translation> = {
   "Задайте вопрос": { kz: "Сұрақ қойыңыз", en: "Ask a question" },
   "Расчёт": { kz: "Есептеу", en: "Forecast" },
   "Расчет": { kz: "Есептеу", en: "Forecast" },
+  "Учебный проект Narxoz University": { kz: "Учебный проект Narxoz University", en: "Narxoz University academic project" },
+  "Абдримов Дильяр": { kz: "Абдримов Дильяр", en: "Abdrimov Dilyar" },
+  "Шакиров Абзал": { kz: "Шакиров Абзал", en: "Shakirov Abzal" },
 
 };
 export function translateUi(text: string, language: Language) {
