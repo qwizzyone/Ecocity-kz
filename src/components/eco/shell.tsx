@@ -102,12 +102,13 @@ export function EcoFooter() {
             <span>Narxoz University</span>
             <p>School of Digital Technologies</p>
             <p>ICT</p>
-            <p>Учебный проект Narxoz University</p>
+                        <p>{t("Учебный проект Narxoz University")}</p>
           </div>
           <div className="footer-authors">
             <span>{t("Авторы проекта")}</span>
-            <p>Абдримов Дильяр</p>
-            <p>Шакиров Абзал</p>
+            <p>{t("Абдримов Дильяр")}</p>
+            <p>{t("Шакиров Абзал")}</p>
+
           </div>
         </div>
         <div className="footer-bottom">
