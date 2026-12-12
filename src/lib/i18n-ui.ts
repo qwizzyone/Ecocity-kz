@@ -707,6 +707,10 @@ export const uiTranslations: Record<string, Translation> = {
     en: "Answers only questions about the ecology of cities in Kazakhstan and does not replace a doctor.",
   },
   "Понятные ответы": { kz: "Түсінікті жауаптар", en: "Clear answers" },
+  "Учебный проект Narxoz University": { kz: "Narxoz University оқу жобасы", en: "Narxoz University academic project" },
+  "Задайте вопрос": { kz: "Сұрақ қойыңыз", en: "Ask a question" },
+  "Расчёт": { kz: "Есептеу", en: "Forecast" },
+  "Расчет": { kz: "Есептеу", en: "Forecast" },
 
 };
 export function translateUi(text: string, language: Language) {
