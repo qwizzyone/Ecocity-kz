@@ -10,7 +10,7 @@ export const photos = {
 export const navigation = [
   { to: "/", label: "Главная" },
   { to: "/eco-data", label: "Данные о городах" },
-  { to: "/ai-forecast", label: "AI-прогноз" },
+  { to: "/ai-forecast", label: "Прогноз" },
   { to: "/analytics", label: "Аналитика" },
   { to: "/eco-assistant", label: "EcoAssistant" },
   { to: "/ecology", label: "Экология Казахстана" },
