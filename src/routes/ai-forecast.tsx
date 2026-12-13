@@ -16,7 +16,7 @@ export const Route = createFileRoute("/ai-forecast")({
   head: () =>
     pageHead(
       "Прогноз воздуха",
-      "Справочный прогноз качества воздуха Open-Meteo / CAMS на 24 часа, 3 дня и 5 дней для восьми городов Казахстана.",
+      "Справочный прогноз качества воздуха Open-Meteo / CAMS на 24 часа, 3 дня и 5 дней для городов Казахстана.",
     ),
   component: Forecast,
 });
