@@ -15,7 +15,7 @@ import { usePreferences } from "@/components/eco/preferences";
 export const Route = createFileRoute("/ai-forecast")({
   head: () =>
     pageHead(
-      "AI-прогноз воздуха",
+      "Прогноз воздуха",
       "Справочный прогноз качества воздуха Open-Meteo / CAMS на 24 часа, 3 дня и 5 дней для восьми городов Казахстана.",
     ),
   component: Forecast,
@@ -54,7 +54,7 @@ function Forecast() {
     <main className="page-container inner-page fade-in">
       <PageHeading
         eyebrow={t("Атмосферное моделирование")}
-        title={t("AI-прогноз качества воздуха")}
+        title={t("Прогноз качества воздуха")}
         description={t("Модельный прогноз Open-Meteo / CAMS для восьми городов Казахстана с указанием источника, горизонта и ограничений.")}
       >
         <span className="stage-label">
