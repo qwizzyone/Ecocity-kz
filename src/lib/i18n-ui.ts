@@ -563,9 +563,9 @@ export const uiTranslations: Record<string, Translation> = {
   },
   "Атмосферное моделирование": { kz: "Атмосфералық модельдеу", en: "Atmospheric modelling" },
   "AI-прогноз качества воздуха": { kz: "Ауа сапасының AI-болжамы", en: "AI air quality forecast" },
-  "Модельный прогноз Open-Meteo / CAMS для восьми городов Казахстана с указанием источника, горизонта и ограничений.": {
-    kz: "Дереккөзі, көкжиегі және шектеулері көрсетілген Қазақстанның сегіз қаласына арналған Open-Meteo / CAMS модельдік болжамы.",
-    en: "Open-Meteo / CAMS model forecast for eight cities in Kazakhstan with source, horizon and limitations.",
+  "Модельный прогноз Open-Meteo / CAMS для городов Казахстана с указанием источника, горизонта и ограничений.": {
+    kz: "Дереккөзі, көкжиегі және шектеулері көрсетілген Қазақстан қалаларына арналған Open-Meteo / CAMS модельдік болжамы.",
+    en: "Open-Meteo / CAMS model forecast for cities in Kazakhstan with source, horizon and limitations.",
   },
   "Город для прогноза": { kz: "Болжамға арналған қала", en: "City for forecast" },
   "прогноз на": { kz: "болжам:", en: "forecast for" },
