@@ -55,7 +55,7 @@ function Forecast() {
       <PageHeading
         eyebrow={t("Атмосферное моделирование")}
         title={t("Прогноз качества воздуха")}
-        description={t("Модельный прогноз Open-Meteo / CAMS для восьми городов Казахстана с указанием источника, горизонта и ограничений.")}
+        description={t("Модельный прогноз Open-Meteo / CAMS для городов Казахстана с указанием источника, горизонта и ограничений.")}
       >
         <span className="stage-label">
           <Sparkles size={13} />
