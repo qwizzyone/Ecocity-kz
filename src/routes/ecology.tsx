@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { BookOpen, ArrowUpRight, ChevronDown, Search } from "lucide-react";
+import { BookOpen, ArrowUpRight, ChevronDown, Search, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LiveSourceStatus } from "@/components/eco/live-air";
 import { PageHeading } from "@/components/eco/shared";
@@ -26,57 +26,109 @@ function Ecology() {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string[]>(["overview"]);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   const categories = ["Обзор", "Воздух", "Вода", "Земля", "Природа", "Практика"];
-  const filtered = articles.filter(
-    (a) =>
-      (category === "all" || a.category === t(category)) &&
-      (a.title + " " + a.intro).toLowerCase().includes(query.toLowerCase()),
-  );
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const filtered = articles.filter((a) => {
+    const matchesCategory = category === "all" || a.category === t(category);
+    const searchableText = `${a.title} ${a.intro} ${a.paragraphs.join(" ")}`.toLowerCase();
+    const matchesQuery = !normalizedQuery || searchableText.includes(normalizedQuery);
+    return matchesCategory && matchesQuery;
+  });
+
+  const videoEmbedUrl = "https://youtube.com";
 
   return (
     <main className="fade-in">
       <section className="reading-cover">
         <img src={cityPhotos["charyn"] ?? photos.almaty} alt={t("Чарынский каньон в Казахстане")} />
         <div className="hero-shade" />
-        <div className="page-container">
-          <div className="eyebrow">{t("Знания, которые меняют взгляд")}</div>
-          <h1>{t("Экология Казахстана")}</h1>
-          <p>
-            {t("От горных рек до бескрайней степи.")}
-            <br />
-            {t("Понимать природу, чтобы беречь её.")}
-          </p>
+
+        <div className="page-container hero-video-grid">
+          <div className="hero-text-col">
+            <div className="eyebrow">{t("Знания, которые меняют взгляд")}</div>
+            <h1>{t("Экология Казахстана")}</h1>
+            <p>
+              {t("От горных рек до бескрайней степи.")}
+              <br />
+              {t("Понимать природу, чтобы беречь её.")}
+            </p>
+          </div>
+
+          <div className="hero-video-col">
+            {!isPlaying ? (
+              <button
+                type="button"
+                className="hero-video-card"
+                onClick={() => setIsPlaying(true)}
+                aria-label={t("Смотреть видео: 10 экопривычек")}
+              >
+                <img
+                  src="https://youtube.com"
+                  alt={t("10 экопривычек: маленькие шаги для целой планеты")}
+                  className="hero-video-thumb"
+                />
+                <div className="hero-video-overlay">
+                  <span className="hero-play-btn">
+                    <Play size={24} fill="currentColor" />
+                  </span>
+                  <span className="hero-video-caption">
+                    {t("10 экопривычек (1:28)")}
+                  </span>
+                </div>
+              </button>
+            ) : (
+              <div className="hero-video-frame">
+                <iframe
+                  src={videoEmbedUrl}
+                  title={t("10 экопривычек: маленькие шаги для целой планеты")}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            )}
+          </div>
         </div>
       </section>
+
       <div className="page-container inner-page">
         <LiveSourceStatus />
         <PageHeading
           eyebrow={t("Библиотека EcoCity KZ")}
           title={t("О природе — понятным языком")}
-          description={t("10 материалов о том, как устроена окружающая среда Казахстана, что ей угрожает и какие решения имеют значение.")}
+          description={t(
+            "10 материалов о том, как устроена окружающая среда Казахстана, что ей угрожает и какие решения имеют значение.",
+          )}
         >
           <span className="stage-label">
             <BookOpen size={13} />
             {t("Познавательные материалы")}
           </span>
         </PageHeading>
+
         <div className="reading-toolbar">
           <div className="segmented category-tabs">
-            <Button variant="ghost" aria-pressed={category === "all"} onClick={() => setCategory("all")}>
+            <Button
+              variant="ghost"
+              aria-pressed={category === "all"}
+              onClick={() => setCategory("all")}
+            >
               {t("Все темы")}
             </Button>
             {categories.map((c) => (
               <Button
                 key={c}
                 variant="ghost"
-                aria-pressed={category === t(c)}
-                onClick={() => setCategory(t(c))}
+                aria-pressed={category === c}
+                onClick={() => setCategory(c)}
               >
                 {t(c)}
               </Button>
             ))}
           </div>
+
           <div className="search-field">
             <Search />
             <input
@@ -87,60 +139,74 @@ function Ecology() {
             />
           </div>
         </div>
+
         <div className="article-list">
-          {filtered.map((a) => (
-            <article className="knowledge-article" key={a.id}>
-              <img
-                src={cityPhotos[a.image] ?? photos.nature}
-                alt={
-                  a.image === "burabay"
-                    ? t("Лесной пейзаж Казахстана")
-                    : a.image === "balkhash"
-                      ? t("Водный пейзаж Казахстана")
-                      : a.title
-                }
-                loading="lazy"
-              />
-              <div className="article-body">
-                <div className="eyebrow">
-                  {a.category} · {a.read} {t("чтения")}
-                </div>
-                <h2>{a.title}</h2>
-                <p className="article-intro">{a.intro}</p>
-                <Button
-                  variant="link"
-                  aria-expanded={open.includes(a.id)}
-                  aria-controls={`article-${a.id}`}
-                  onClick={() =>
-                    setOpen((prev) =>
-                      prev.includes(a.id) ? prev.filter((id) => id !== a.id) : [...prev, a.id],
-                    )
+          {filtered.map((a) => {
+            const isOpen = open.includes(a.id);
+
+            return (
+              <article className="knowledge-article" key={a.id}>
+                <img
+                  src={cityPhotos[a.image] ?? photos.nature}
+                  alt={
+                    a.image === "burabay"
+                      ? t("Лесной пейзаж Казахстана")
+                      : a.image === "balkhash"
+                        ? t("Водный пейзаж Казахстана")
+                        : a.title
                   }
-                >
-                  {open.includes(a.id) ? t("Свернуть материал") : t("Читать материал")}
-                  <ChevronDown />
-                </Button>
-                {open.includes(a.id) && (
-                  <div className="article-expanded" id={`article-${a.id}`}>
-                    {a.paragraphs.map((text) => (
-                      <p key={text}>{text}</p>
-                    ))}
-                    <div className="detail-callout">
-                      <strong>{t("Что важно знать")}</strong>
-                      <p>{a.takeaway}</p>
-                    </div>
-                    <a className="source-link" href={a.source} target="_blank" rel="noreferrer">
-                      {t("Источник для дальнейшего чтения")} <ArrowUpRight size={14} />
-                    </a>
+                  loading="lazy"
+                />
+                <div className="article-body">
+                  <div className="eyebrow">
+                    {a.category} · {a.read} {t("чтения")}
                   </div>
-                )}
-              </div>
-            </article>
-          ))}
+                  <h2>{a.title}</h2>
+                  <p className="article-intro">{a.intro}</p>
+                  <Button
+                    variant="link"
+                    aria-expanded={isOpen}
+                    aria-controls={`article-${a.id}`}
+                    onClick={() =>
+                      setOpen((prev) =>
+                        prev.includes(a.id) ? prev.filter((id) => id !== a.id) : [...prev, a.id],
+                      )
+                    }
+                  >
+                    {isOpen ? t("Свернуть материал") : t("Читать материал")}
+                    <ChevronDown
+                      style={{
+                        transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                        transition: "transform 0.2s ease",
+                      }}
+                    />
+                  </Button>
+
+                  {isOpen && (
+                    <div className="article-expanded" id={`article-${a.id}`}>
+                      {a.paragraphs.map((text, index) => (
+                        <p key={index}>{text}</p>
+                      ))}
+                      <div className="detail-callout">
+                        <strong>{t("Что важно знать")}</strong>
+                        <p>{a.takeaway}</p>
+                      </div>
+                      <a className="source-link" href={a.source} target="_blank" rel="noreferrer">
+                        {t("Источник для дальнейшего чтения")} <ArrowUpRight size={14} />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
+
         {!filtered.length && <div className="empty-results">{t("Материалы не найдены.")}</div>}
+
         <TipsSection />
         <Publications />
+
         <section className="content-section">
           <SectionTitle
             title={t("От знаний — к исследованию")}
@@ -148,14 +214,14 @@ function Ecology() {
           />
           <div className="route-cta">
             <Button asChild>
-              <a href="/eco-data">
+              <Link to="/eco-data">
                 {t("Исследовать 20 городов")} <ArrowUpRight />
-              </a>
+              </Link>
             </Button>
             <Button asChild variant="outline">
-              <a href="/eco-assistant">
+              <Link to="/eco-assistant">
                 {t("Обсудить с EcoAssistant")} <ArrowUpRight />
-              </a>
+              </Link>
             </Button>
           </div>
         </section>
