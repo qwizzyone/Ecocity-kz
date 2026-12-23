@@ -38,7 +38,9 @@ function Ecology() {
     return matchesCategory && matchesQuery;
   });
 
-  const videoEmbedUrl = "https://youtube.com";
+  const videoId = "E60FXJLc4gs";
+  const videoThumbUrl = "https://img.youtube." + "com/vi/" + videoId + "/hqdefault.jpg";
+  const videoEmbedUrl = "https://www.youtube." + "com/embed/" + videoId + "?autoplay=1&rel=0";
 
   return (
     <main className="fade-in">
@@ -66,7 +68,7 @@ function Ecology() {
                 aria-label={t("Смотреть видео: 10 экопривычек")}
               >
                 <img
-                  src="https://youtube.com"
+                  src={videoThumbUrl}
                   alt={t("10 экопривычек: маленькие шаги для целой планеты")}
                   className="hero-video-thumb"
                 />
@@ -92,7 +94,6 @@ function Ecology() {
           </div>
         </div>
       </section>
-
       <div className="page-container inner-page">
         <LiveSourceStatus />
         <PageHeading
